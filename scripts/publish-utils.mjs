@@ -120,6 +120,7 @@ export function parsePublishArgs(argv) {
       '--tags': 'tags',
       '--title': 'title',
       '--description': 'description',
+      '--lang': 'lang',
       '--slug': 'slug',
       '--date': 'pubDate',
       '--category': 'category',
@@ -161,6 +162,9 @@ export function parsePublishArgs(argv) {
     if (Array.from(opts.description).length < 10 || Array.from(opts.description).length > 240) {
       errors.push('description 应为 10–240 个字符');
     }
+  }
+  if (opts.lang && !/^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/.test(opts.lang)) {
+    errors.push(`语言标签无效：${opts.lang}（应为 BCP 47，如 zh-CN 或 en-US）`);
   }
   if (files.length > 1
     && (provided.has('slug') || provided.has('title') || provided.has('description'))) {

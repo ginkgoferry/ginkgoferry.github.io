@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { AUTHOR } from '../consts';
+import { AUTHOR, LOCALE } from '../consts';
 import { escapeXml, getFeedData } from '../utils/feed';
 
 export const prerender = true;
@@ -16,6 +16,7 @@ export const GET: APIRoute = async ({ site }) => {
       <pubDate>${entry.published.toUTCString()}</pubDate>
       <dc:creator>${escapeXml(AUTHOR)}</dc:creator>
       <dc:date>${entry.updated.toISOString()}</dc:date>
+      <dc:language>${escapeXml(entry.language)}</dc:language>
       <description>${escapeXml(entry.summary)}</description>
 ${entry.contentHtml ? `      <content:encoded>${escapeXml(entry.contentHtml)}</content:encoded>` : ''}
 ${entry.categories.map((category) => `      <category>${escapeXml(category)}</category>`).join('\n')}
@@ -27,7 +28,7 @@ ${entry.categories.map((category) => `      <category>${escapeXml(category)}</ca
     <title>${escapeXml(feed.title)}</title>
     <link>${escapeXml(feed.siteUrl)}</link>
     <description>${escapeXml(feed.description)}</description>
-    <language>zh-CN</language>
+    <language>${escapeXml(feed.language ?? LOCALE)}</language>
     <generator>Astro</generator>
     <atom:link href="${escapeXml(new URL('/rss.xml', site).href)}" rel="self" type="application/rss+xml" />
     <lastBuildDate>${feed.updated.toUTCString()}</lastBuildDate>${items}

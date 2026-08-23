@@ -1,6 +1,13 @@
 ---
 import { GISCUS } from '../consts';
 
+interface Props {
+  lang?: string;
+}
+
+const { lang = 'zh-CN' } = Astro.props;
+const giscusLang = lang.toLocaleLowerCase().startsWith('zh') ? 'zh-CN' : 'en';
+
 // repo 留空 = 关闭评论，整个组件不渲染任何东西
 const enabled = Boolean(GISCUS.repo);
 
@@ -22,6 +29,7 @@ const themeDark = new URL('giscus-dark.css', Astro.site).href;
         data-category-id={GISCUS.categoryId}
         data-theme-light={themeLight}
         data-theme-dark={themeDark}
+        data-lang={giscusLang}
       ></div>
     </section>
   )
@@ -60,7 +68,7 @@ const themeDark = new URL('giscus-dark.css', Astro.site).href;
         s.setAttribute('data-emit-metadata', '0');
         s.setAttribute('data-input-position', 'bottom');
         s.setAttribute('data-theme', theme());
-        s.setAttribute('data-lang', 'zh-CN');
+        s.setAttribute('data-lang', box.dataset.lang || 'en');
         s.setAttribute('data-loading', 'lazy');
         s.async = true;
         box.appendChild(s);

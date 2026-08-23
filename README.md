@@ -33,6 +33,7 @@ npm run publish -- ~/Notes/post.md                          # convert and write 
 npm run publish -- ~/Notes/post.md --tags 'os,concurrency'  # with tags
 npm run publish -- ~/Notes/post.md --category 'os'          # main category (shows on /categories/)
 npm run publish -- ~/Notes/post.md --description 'A concise summary for cards, search and SEO'
+npm run publish -- ~/Notes/post.md --lang en-US             # default is zh-CN
 npm run publish -- ~/Notes/post.md --title 'Title' --date 2026-08-11
 npm run publish -- ~/Notes/post.md --slug post --force --no-draft # turn a draft into a published post
 npm run publish -- ~/Notes/post.md --commit                 # convert and create a local commit only
@@ -55,6 +56,7 @@ Create a `.md` file in `src/content/posts/`; the filename is the URL (`my-post.m
 ```yaml
 ---
 title: 'Post title'
+lang: zh-CN # optional BCP 47 tag; defaults to zh-CN
 pubDate: 2026-08-11
 category: os # optional; one main category per post, listed on /categories/
 tags: ['astro']

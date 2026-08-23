@@ -38,7 +38,7 @@ const related = relatedPosts(await getSortedPosts(), post);
   title={post.data.title}
   description={description}
   type="article"
-  lang="zh-CN"
+  lang={post.data.lang}
   publishedTime={post.data.pubDate}
   modifiedTime={post.data.updatedDate}
   tags={post.data.tags}
@@ -123,7 +123,7 @@ const related = relatedPosts(await getSortedPosts(), post);
 
   <ArticleActions />
   <RelatedPosts entries={related} />
-  <Comments />
+  <Comments lang={post.data.lang} />
 
   {
     GOATCOUNTER_ID && (

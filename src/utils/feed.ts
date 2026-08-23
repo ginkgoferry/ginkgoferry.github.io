@@ -13,6 +13,7 @@ export interface FeedEntry {
   /** 渲染后的全文 HTML（content:encoded 用）；渲染失败时缺省 */
   contentHtml?: string;
   categories: string[];
+  language: string;
 }
 
 export interface FeedData {
@@ -21,6 +22,8 @@ export interface FeedData {
   siteUrl: string;
   updated: Date;
   entries: FeedEntry[];
+  /** 所有文章同语言时提供 Feed 级语言；混合语言 Feed 只保留条目级语言。 */
+  language?: string;
 }
 
 export function escapeXml(value: string): string {
@@ -89,6 +92,7 @@ export async function getFeedData(site: URL): Promise<FeedData> {
             (value): value is string => Boolean(value),
           ),
         )],
+        language: post.data.lang,
       };
     }),
   );
@@ -96,6 +100,7 @@ export async function getFeedData(site: URL): Promise<FeedData> {
     (latest, entry) => entry.updated > latest ? entry.updated : latest,
     created,
   );
+  const languages = new Set(entries.map((entry) => entry.language));
 
   return {
     title: SITE_TITLE,
@@ -103,6 +108,7 @@ export async function getFeedData(site: URL): Promise<FeedData> {
     siteUrl: site.href,
     updated,
     entries,
+    language: languages.size === 1 ? entries[0]?.language : undefined,
   };
 }
 
@@ -113,7 +119,7 @@ export function jsonFeed(feed: FeedData): object {
     home_page_url: feed.siteUrl,
     feed_url: new URL('/feed.json', feed.siteUrl).href,
     description: feed.description,
-    language: 'zh-CN',
+    ...(feed.language ? { language: feed.language } : {}),
     authors: [{ name: AUTHOR }],
     items: feed.entries.map((entry) => ({
       id: entry.url,
@@ -127,6 +133,7 @@ export function jsonFeed(feed: FeedData): object {
       date_modified: entry.updated.toISOString(),
       tags: entry.categories,
       authors: [{ name: AUTHOR }],
+      language: entry.language,
     })),
   };
 }

@@ -38,6 +38,12 @@ const posts = defineCollection({
       title: z.string().trim().min(1).max(120),
       // 用于订阅摘要和 SEO；不填时从正文自动截取。
       description: z.string().trim().min(10).max(240).optional(),
+      // 默认中文；英文或其他语言文章可用标准 BCP 47 标签覆盖。
+      lang: z
+        .string()
+        .trim()
+        .regex(/^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/, 'lang 应为 BCP 47 语言标签')
+        .default('zh-CN'),
       pubDate: z.coerce.date(),
       updatedDate: z.coerce.date().optional(),
       // 主分类（每篇一个），用于 /categories/；不填则只出现在 tags 里

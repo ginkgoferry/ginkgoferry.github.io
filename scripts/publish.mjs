@@ -6,6 +6,7 @@
 //   npm run publish -- ~/Notes/xxx.md --tags '操作系统,并发'  带标签
 //   npm run publish -- ~/Notes/xxx.md --category '操作系统'   主分类（/categories/ 书架）
 //   npm run publish -- ~/Notes/xxx.md --description '文章摘要' 卡片、搜索与 SEO 摘要
+//   npm run publish -- ~/Notes/xxx.md --lang en-US        覆盖默认的中文语言标签
 //   npm run publish -- ~/Notes/xxx.md --title '标题'        指定标题（默认取首个 # 或文件名）
 //   npm run publish -- ~/Notes/xxx.md --force --no-draft   覆盖草稿并改为正式发布
 //   npm run publish -- ~/Notes/xxx.md --commit            只创建本地 commit，不 push
@@ -45,7 +46,7 @@ const ROOT = process.env.BLOG_PUBLISH_ROOT
 // ---------- 参数 ----------
 const { files, opts, provided, errors, help } = parsePublishArgs(process.argv.slice(2));
 if (help) {
-  console.log('用法: npm run publish -- <笔记.md> [--title 标题] [--description 摘要] [--slug url名] [--tags a,b] [--category 分类] [--date YYYY-MM-DD] [--draft | --no-draft] [--commit | --push] [--force]');
+  console.log('用法: npm run publish -- <笔记.md> [--title 标题] [--description 摘要] [--lang zh-CN] [--slug url名] [--tags a,b] [--category 分类] [--date YYYY-MM-DD] [--draft | --no-draft] [--commit | --push] [--force]');
   process.exit(0);
 }
 if (errors.length) {
@@ -202,6 +203,7 @@ for (const file of files) {
     const updates = {};
     if (provided.has('title')) updates.title = q(opts.title);
     if (provided.has('description')) updates.description = q(opts.description);
+    if (provided.has('lang')) updates.lang = q(opts.lang);
     if (provided.has('pubDate')) updates.pubDate = opts.date;
     if (provided.has('category')) updates.category = opts.category ? q(opts.category) : null;
     if (provided.has('tags')) updates.tags = `[${opts.tags.map(q).join(', ')}]`;
@@ -209,7 +211,7 @@ for (const file of files) {
     if (overwriting) updates.updatedDate = today;
     fm = updateFrontmatter(existingFm, updates);
   } else {
-    fm = `---\ntitle: ${q(title)}${opts.description ? `\ndescription: ${q(opts.description)}` : ''}\npubDate: ${pubDate}${overwriting ? `\nupdatedDate: ${today}` : ''}${opts.category ? `\ncategory: ${q(opts.category)}` : ''}\ntags: [${opts.tags.map(q).join(', ')}]${opts.draft ? '\ndraft: true' : ''}\n---\n`;
+    fm = `---\ntitle: ${q(title)}${opts.description ? `\ndescription: ${q(opts.description)}` : ''}${opts.lang ? `\nlang: ${q(opts.lang)}` : ''}\npubDate: ${pubDate}${overwriting ? `\nupdatedDate: ${today}` : ''}${opts.category ? `\ncategory: ${q(opts.category)}` : ''}\ntags: [${opts.tags.map(q).join(', ')}]${opts.draft ? '\ndraft: true' : ''}\n---\n`;
   }
 
   fs.mkdirSync(path.dirname(postPath), { recursive: true });

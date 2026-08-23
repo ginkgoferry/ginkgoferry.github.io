@@ -51,10 +51,16 @@ test('publish arguments reject unknown flags, missing values and ambiguous batch
     '--description',
     'A sufficiently useful article summary.',
     '--commit',
+    '--lang',
+    'en-US',
   ]);
   assert.deepEqual(valid.errors, []);
   assert.equal(valid.opts.commit, true);
   assert.equal(valid.opts.description, 'A sufficiently useful article summary.');
+  assert.equal(valid.opts.lang, 'en-US');
+
+  const invalidLanguage = parsePublishArgs(['note.md', '--lang', 'not_a_lang']);
+  assert.ok(invalidLanguage.errors.some((error) => error.includes('语言标签无效')));
 });
 
 test('findMarkdownImages accepts spaces, narrow spaces, angle brackets and titles', () => {

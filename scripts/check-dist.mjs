@@ -107,6 +107,9 @@ function jsonFeedErrors(source) {
     }
     if (item.date_modified < item.date_published) errors.push(`${label} 的修改日期早于发布日期`);
     if (!Array.isArray(item.tags)) errors.push(`${label} 的 tags 不是数组`);
+    if (typeof item.language !== 'string' || !item.language) {
+      errors.push(`${label} 缺少 language`);
+    }
     if (item.content_html) {
       for (const [, attr, value] of item.content_html.matchAll(/\b(src|href)="([^"]+)"/g)) {
         try {

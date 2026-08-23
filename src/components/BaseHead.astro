@@ -45,9 +45,8 @@ const canonical = new URL(Astro.url.pathname, Astro.site);
 const fullTitle = Astro.url.pathname === '/' ? SITE_TITLE : `${title} · ${SITE_TITLE}`;
 const ogImage = new URL(image, Astro.site);
 const ogLocale = lang.replace('-', '_');
-const ogImageAlt = type === 'article'
-  ? `${title} — ${SITE_TITLE}`
-  : `${SITE_TITLE} — ${description}`;
+// 默认分享卡只画站点名与手账文具，不假称图片里含有当前文章标题。
+const ogImageAlt = `${SITE_TITLE} sketchbook card with hand-drawn stationery`;
 
 const articleSchema = type === 'article'
   ? {
