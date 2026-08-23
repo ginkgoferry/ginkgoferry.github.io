@@ -15,6 +15,7 @@ npm run check    # type check
 npm test         # publisher and content-check tests
 npm run check:content # verify post metadata, images and slug uniqueness
 npm run check:dist    # after build, verify internal links, assets and Feed XML
+npm run verify        # run every source, test, build and generated-site gate
 ```
 
 ## First-time setup
@@ -31,8 +32,10 @@ Run `npm run publish -- `, drag the `.md` file into the terminal (the path is in
 npm run publish -- ~/Notes/post.md                          # convert and write to src/content/posts/
 npm run publish -- ~/Notes/post.md --tags 'os,concurrency'  # with tags
 npm run publish -- ~/Notes/post.md --category 'os'          # main category (shows on /categories/)
+npm run publish -- ~/Notes/post.md --description 'A concise summary for cards, search and SEO'
 npm run publish -- ~/Notes/post.md --title 'Title' --date 2026-08-11
 npm run publish -- ~/Notes/post.md --slug post --force --no-draft # turn a draft into a published post
+npm run publish -- ~/Notes/post.md --commit                 # convert and create a local commit only
 npm run publish -- ~/Notes/post.md --push                   # convert, then git add/commit/push in one step
 ```
 
@@ -41,8 +44,9 @@ The script handles:
 - Typora absolute-path images (including narrow no-break spaces in filenames) — copied to `public/images/<slug>/` with references rewritten, PNG/JPEG converted to WebP automatically, and wide images get an extra `@750w.webp` responsive variant
 - `[!NOTE]`-style callouts — converted to plain blockquotes
 - Frontmatter generation — title from the first `#` heading or the filename, date defaults to today
+- CLI validation — rejects unknown options, impossible dates, unsafe slugs and ambiguous batch flags before writing files
 
-`--slug` and `--force` override defaults. Existing posts are never overwritten without `--force`. Use `--draft` to keep a post local-only and `--no-draft` with `--force` to turn an existing draft into a published post. Overwriting a post refreshes its `updatedDate`.
+`--slug` and `--force` override defaults. Existing posts are never overwritten without `--force`. Use `--draft` to keep a post local-only and `--no-draft` with `--force` to turn an existing draft into a published post. Overwriting a post refreshes its `updatedDate`. Dates use the site's `Asia/Shanghai` calendar regardless of the machine running the publisher. `--commit` stops after a local commit; `--push` additionally deploys through GitHub Actions.
 
 ### Option 2: write by hand
 
@@ -58,7 +62,7 @@ draft: false # true keeps the post local-only
 ---
 ```
 
-The schema is defined in `src/content.config.ts`; invalid frontmatter fails the build. CI also rejects invalid date order, duplicate titles, missing local images, and post slugs that differ only by letter case.
+The schema is defined in `src/content.config.ts`; invalid frontmatter fails the build. CI also rejects invalid or reversed dates, duplicate titles/tags, inconsistent taxonomy spelling, empty posts, unsafe image paths, missing local images, weak image alt text, and post slugs that differ only by letter case.
 
 Images go in `public/images/<slug>/` and are referenced by site-root path: `![alt](/images/pv/img-01.webp)`.
 
@@ -87,8 +91,9 @@ Both are configured in `src/consts.ts`. They are enabled in this repository; cle
 The site generates an RSS feed during every build:
 
 - RSS: <https://ginkgoferry.github.io/rss.xml>
+- JSON Feed 1.1: <https://ginkgoferry.github.io/feed.json>
 
-Feed readers discover it automatically from the metadata in every page, and the hand-drawn RSS icon in the sidebar links to it. Items carry the full rendered post in `content:encoded` (site-relative links rewritten to absolute), so readers can subscribe full-text. Add an optional `description` to a post's frontmatter to control its feed summary; otherwise a short summary is generated from the Markdown body.
+Feed readers discover both formats automatically from every page, and the hand-drawn RSS icon in the sidebar links to RSS. Items carry the full rendered post (all links and images rewritten to absolute URLs), author, published/modified dates and taxonomies. Add an optional `description` to a post's frontmatter to control its feed and search summary; otherwise one is generated from the Markdown body.
 
 ## Custom domain
 
@@ -114,4 +119,4 @@ src/
 └── content.config.ts  # post frontmatter schema
 ```
 
-The site ships with a sitemap, full-text RSS feed, category shelves, tag pages, an archive timeline, pagination, full-text search (Ctrl/Cmd+K, arrow keys, Enter opens the top hit), an image lightbox with keyboard navigation, per-post reading progress, a back-to-top button, prev/next navigation, and per-post tables of contents. Post images get width/height injected at build time (no layout shift) plus a responsive 750w variant when available. The visual style is a hand-drawn notebook: LXGW WenKai everywhere (its Latin glyphs included), hand-sketched borders, note cards, and washi tape. The light theme is warm paper; the dark theme is a chalkboard. Pages are static HTML with small client-side scripts for search, theme switching, GoatCounter, and Giscus. In-site navigation uses view transitions: the top bar, sidebar, and footer are persisted (they never repaint across pages), only the content area swaps with a light fade, and links prefetch on hover.
+The site ships with a validated sitemap, RSS and JSON feeds, category shelves, tag pages, an archive timeline, pagination, and ranked full-text search. Search supports Unicode normalization, multi-term AND matching, Ctrl/Cmd+K, arrow keys, contextual snippets and Enter-to-open. Articles include keyboard-operable image lightboxes, code copy buttons, linked headings, synchronized tables of contents, reading progress, back-to-top, prev/next navigation, related-post ranking, copy-link/system-share actions, comments and print-only formatting. Post images get dimensions injected at build time (no layout shift) plus a responsive 750w variant when available. Article metadata includes breadcrumbs, category, word count and reading duration in JSON-LD. The visual style is a hand-drawn notebook: LXGW WenKai everywhere (its Latin glyphs included), hand-sketched borders, note cards, and washi tape. The light theme is warm paper; the dark theme is a chalkboard that follows the system until the reader chooses explicitly. Pages are static HTML with small client-side scripts for search, theme switching, GoatCounter, and Giscus. In-site navigation uses view transitions: the top bar, sidebar, and footer persist, only the content area swaps with a light fade, and links prefetch on hover.

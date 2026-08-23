@@ -45,6 +45,16 @@ test('publish arguments reject unknown flags, missing values and ambiguous batch
 
   const missing = parsePublishArgs(['note.md', '--slug', '--force']);
   assert.ok(missing.errors.some((error) => error.includes('--slug 缺少参数值')));
+
+  const valid = parsePublishArgs([
+    'note.md',
+    '--description',
+    'A sufficiently useful article summary.',
+    '--commit',
+  ]);
+  assert.deepEqual(valid.errors, []);
+  assert.equal(valid.opts.commit, true);
+  assert.equal(valid.opts.description, 'A sufficiently useful article summary.');
 });
 
 test('findMarkdownImages accepts spaces, narrow spaces, angle brackets and titles', () => {

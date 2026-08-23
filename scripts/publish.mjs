@@ -5,8 +5,10 @@
 //   npm run publish -- ~/Notes/xxx.md                     转换并写入 src/content/posts/
 //   npm run publish -- ~/Notes/xxx.md --tags '操作系统,并发'  带标签
 //   npm run publish -- ~/Notes/xxx.md --category '操作系统'   主分类（/categories/ 书架）
+//   npm run publish -- ~/Notes/xxx.md --description '文章摘要' 卡片、搜索与 SEO 摘要
 //   npm run publish -- ~/Notes/xxx.md --title '标题'        指定标题（默认取首个 # 或文件名）
 //   npm run publish -- ~/Notes/xxx.md --force --no-draft   覆盖草稿并改为正式发布
+//   npm run publish -- ~/Notes/xxx.md --commit            只创建本地 commit，不 push
 //   npm run publish -- ~/Notes/xxx.md --push              转换后 git add/commit/push 上线
 //
 // 它会自动处理：
@@ -43,7 +45,7 @@ const ROOT = process.env.BLOG_PUBLISH_ROOT
 // ---------- 参数 ----------
 const { files, opts, provided, errors, help } = parsePublishArgs(process.argv.slice(2));
 if (help) {
-  console.log('用法: npm run publish -- <笔记.md> [--title 标题] [--slug url名] [--tags a,b] [--category 分类] [--date YYYY-MM-DD] [--draft | --no-draft] [--push] [--force]');
+  console.log('用法: npm run publish -- <笔记.md> [--title 标题] [--description 摘要] [--slug url名] [--tags a,b] [--category 分类] [--date YYYY-MM-DD] [--draft | --no-draft] [--commit | --push] [--force]');
   process.exit(0);
 }
 if (errors.length) {
@@ -199,6 +201,7 @@ for (const file of files) {
   if (existingFm) {
     const updates = {};
     if (provided.has('title')) updates.title = q(opts.title);
+    if (provided.has('description')) updates.description = q(opts.description);
     if (provided.has('pubDate')) updates.pubDate = opts.date;
     if (provided.has('category')) updates.category = opts.category ? q(opts.category) : null;
     if (provided.has('tags')) updates.tags = `[${opts.tags.map(q).join(', ')}]`;
@@ -206,7 +209,7 @@ for (const file of files) {
     if (overwriting) updates.updatedDate = today;
     fm = updateFrontmatter(existingFm, updates);
   } else {
-    fm = `---\ntitle: ${q(title)}\npubDate: ${pubDate}${overwriting ? `\nupdatedDate: ${today}` : ''}${opts.category ? `\ncategory: ${q(opts.category)}` : ''}\ntags: [${opts.tags.map(q).join(', ')}]${opts.draft ? '\ndraft: true' : ''}\n---\n`;
+    fm = `---\ntitle: ${q(title)}${opts.description ? `\ndescription: ${q(opts.description)}` : ''}\npubDate: ${pubDate}${overwriting ? `\nupdatedDate: ${today}` : ''}${opts.category ? `\ncategory: ${q(opts.category)}` : ''}\ntags: [${opts.tags.map(q).join(', ')}]${opts.draft ? '\ndraft: true' : ''}\n---\n`;
   }
 
   fs.mkdirSync(path.dirname(postPath), { recursive: true });
@@ -217,20 +220,24 @@ for (const file of files) {
   console.log(`   图片：${seen.size} 张 → public/images/${slug}/` + (webpCount ? `（${webpCount} 张已转 WebP）` : ''));
 
   // ---------- 上线 ----------
-  if (opts.push) {
+  if (opts.commit || opts.push) {
     const rel = [path.relative(ROOT, postPath), ...(seen.size ? [`public/images/${slug}`] : [])];
     try {
       // 用 argv 数组调 git，不经 shell，标题/路径里的特殊字符不会被解释
       execFileSync('git', ['add', '--', ...rel], { cwd: ROOT, stdio: 'inherit' });
       execFileSync('git', ['commit', '-m', `publish: ${title}`], { cwd: ROOT, stdio: 'inherit' });
-      execFileSync('git', ['push'], { cwd: ROOT, stdio: 'inherit' });
-      console.log('🚀 已 push，等 Actions 部署完成即可上线');
+      if (opts.push) {
+        execFileSync('git', ['push'], { cwd: ROOT, stdio: 'inherit' });
+        console.log('🚀 已 commit 并 push，等 Actions 部署完成即可上线');
+      } else {
+        console.log('✅ 已创建本地 commit；确认无误后再手动 push');
+      }
     } catch {
-      console.error('❌ push 失败，请手动 git add/commit/push');
+      console.error(`❌ ${opts.push ? 'commit/push' : 'commit'} 失败，请检查 Git 状态后手动处理`);
       failed = true;
     }
   } else {
-    console.log('   预览：npm run dev → http://localhost:4321；满意后 git push 即上线（或加 --push）');
+    console.log('   预览：npm run dev → http://localhost:4321；满意后可用 --commit 保存，或 --push 直接上线');
   }
 }
 

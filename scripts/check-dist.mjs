@@ -107,6 +107,15 @@ function jsonFeedErrors(source) {
     }
     if (item.date_modified < item.date_published) errors.push(`${label} 的修改日期早于发布日期`);
     if (!Array.isArray(item.tags)) errors.push(`${label} 的 tags 不是数组`);
+    if (item.content_html) {
+      for (const [, attr, value] of item.content_html.matchAll(/\b(src|href)="([^"]+)"/g)) {
+        try {
+          new URL(value);
+        } catch {
+          errors.push(`${label} 的 content_html 含相对 ${attr}：${value}`);
+        }
+      }
+    }
   });
   return errors;
 }

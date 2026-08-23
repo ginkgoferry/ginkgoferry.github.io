@@ -11,6 +11,7 @@
     "check:content": "node scripts/check-content.mjs",
     "check:dist": "node scripts/check-dist.mjs",
     "test": "node --test scripts/*.test.mjs",
+    "verify": "npm run sync -- --force && npm run check:content && npm run check && npm test && npm run build && npm run check:dist",
     "sync": "astro sync",
     "publish": "node scripts/publish.mjs"
   },

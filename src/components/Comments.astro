@@ -54,7 +54,8 @@ const themeDark = new URL('giscus-dark.css', Astro.site).href;
         s.setAttribute('data-category', box.dataset.category || '');
         s.setAttribute('data-category-id', box.dataset.categoryId || '');
         s.setAttribute('data-mapping', 'pathname');
-        s.setAttribute('data-strict', '0');
+        // 只复用 pathname 完全一致的讨论，避免相似文章标题误串评论。
+        s.setAttribute('data-strict', '1');
         s.setAttribute('data-reactions-enabled', '1');
         s.setAttribute('data-emit-metadata', '0');
         s.setAttribute('data-input-position', 'bottom');

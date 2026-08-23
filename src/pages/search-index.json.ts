@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { getSortedPosts, postDescription } from '../utils/posts';
+import { getSortedPosts, postDescription, siteDateString } from '../utils/posts';
 import { markdownToPlainText } from '../utils/text';
 import { postPath } from '../utils/urls';
 
@@ -16,7 +16,7 @@ export const GET: APIRoute = async () => {
       description: postDescription(post),
       tags: post.data.tags,
       category: post.data.category ?? null,
-      date: post.data.pubDate.toISOString().slice(0, 10),
+      date: siteDateString(post.data.pubDate),
       body: markdownToPlainText(post.body ?? ''),
     })),
   );

@@ -1065,3 +1065,107 @@ h4 {
 .skip:focus {
   top: 0.75rem;
 }
+
+/* 打印知识笔记时只保留正文：去掉导航、交互控件、阴影和黑板滤镜。 */
+@media print {
+  @page {
+    margin: 16mm 18mm;
+  }
+
+  :root,
+  :root[data-theme='dark'] {
+    --paper: #fff;
+    --paper-deep: #f6f6f6;
+    --card: #fff;
+    --ink: #111;
+    --ink-soft: #333;
+    --ink-faint: #555;
+    --line: #ccc;
+    --line-strong: #999;
+    --shadow: transparent;
+    color-scheme: light;
+  }
+
+  body {
+    background: #fff;
+    color: #111;
+    font-size: 11pt;
+  }
+
+  body::after,
+  .topbar,
+  .sidebar,
+  .rail,
+  .footer,
+  .skip,
+  .back-top,
+  .reading-progress,
+  .toc-fab,
+  .article-actions,
+  .comments,
+  .pager,
+  .related,
+  .heading-anchor,
+  .code-copy,
+  .code-lang,
+  dialog {
+    display: none !important;
+  }
+
+  .shell,
+  .columns,
+  main,
+  article,
+  .prose {
+    display: block;
+    width: auto;
+    max-width: none;
+    margin: 0;
+    padding: 0;
+  }
+
+  article > header {
+    break-after: avoid;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4 {
+    break-after: avoid-page;
+  }
+
+  .prose img,
+  .prose table,
+  .prose pre,
+  .prose blockquote {
+    break-inside: avoid-page;
+    box-shadow: none;
+  }
+
+  :root[data-theme='dark'] .prose img {
+    filter: none;
+  }
+
+  .prose pre {
+    margin-inline: 0;
+    overflow: visible;
+    white-space: pre-wrap;
+  }
+
+  .prose .table-scroll {
+    overflow: visible;
+  }
+
+  a {
+    color: inherit;
+    text-decoration-color: #777;
+  }
+
+  .prose a[href^='http']::after {
+    content: ' (' attr(href) ')';
+    font-family: sans-serif;
+    font-size: 0.75em;
+    overflow-wrap: anywhere;
+  }
+}

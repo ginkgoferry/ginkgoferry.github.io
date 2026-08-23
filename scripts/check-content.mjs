@@ -71,6 +71,8 @@ export function checkContent(root) {
     }
 
     const source = fs.readFileSync(post, 'utf8');
+    const body = source.replace(/^---\r?\n[\s\S]*?\r?\n---(?:\r?\n|$)/, '').trim();
+    if (!body) errors.push(`${relative} 的正文为空`);
     const title = frontmatterValue(source, 'title');
     if (!title?.trim()) {
       errors.push(`${relative} 缺少有效 title`);

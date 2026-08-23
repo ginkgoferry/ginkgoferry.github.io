@@ -119,8 +119,7 @@ const jsonLd = schema ? JSON.stringify(schema).replace(/</g, '\\u003c') : null;
 
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta name="theme-color" content="#faf6ec" media="(prefers-color-scheme: light)" />
-<meta name="theme-color" content="#24312b" media="(prefers-color-scheme: dark)" />
+<meta id="theme-color" name="theme-color" content="#faf6ec" />
 <title>{fullTitle}</title>
 <meta name="description" content={description} />
 {noindex && <meta name="robots" content="noindex, follow" />}

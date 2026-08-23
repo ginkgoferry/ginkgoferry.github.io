@@ -21,7 +21,7 @@ test('dist check reports broken internal links and malformed feeds', (t) => {
     version: 'https://jsonfeed.org/version/1',
     feed_url: 'https://wrong.invalid/feed.json',
     home_page_url: 'https://wrong.invalid/',
-    items: [{ id: 'one', url: 'two' }],
+    items: [{ id: 'one', url: 'two', content_html: '<a href="/relative/">x</a>' }],
   }));
 
   const result = checkDist(root);
@@ -29,4 +29,5 @@ test('dist check reports broken internal links and malformed feeds', (t) => {
   assert.ok(result.errors.some((error) => error.includes('XML 无效')));
   assert.ok(result.errors.some((error) => error.includes('JSON Feed 1.1')));
   assert.ok(result.errors.some((error) => error.includes('id/url')));
+  assert.ok(result.errors.some((error) => error.includes('content_html 含相对 href')));
 });

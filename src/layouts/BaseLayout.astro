@@ -61,16 +61,49 @@ const {
       noindex={noindex}
     />
     <script is:inline>
-      // 首屏之前定好主题：手动切过听 localStorage，否则跟随系统。
-      const stored = localStorage.getItem('theme');
-      const prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
-      document.documentElement.dataset.theme =
-        stored ?? (prefersDark ? 'dark' : 'light');
-      // 视图切换换文档前把主题搬到新文档，暗色用户导航时不被闪一下亮屏
-      document.addEventListener('astro:before-swap', (event) => {
-        event.newDocument.documentElement.dataset.theme =
-          document.documentElement.dataset.theme;
-      });
+      (function () {
+        const media = window.matchMedia('(prefers-color-scheme: dark)');
+        const storedTheme = () => {
+          try {
+            const value = localStorage.getItem('theme');
+            return value === 'dark' || value === 'light' ? value : null;
+          } catch {
+            return null;
+          }
+        };
+        const apply = (doc, theme, manual) => {
+          doc.documentElement.dataset.theme = theme;
+          if (manual) doc.documentElement.dataset.themeManual = 'true';
+          else delete doc.documentElement.dataset.themeManual;
+          doc.querySelector('#theme-color')?.setAttribute(
+            'content',
+            theme === 'dark' ? '#24312b' : '#faf6ec',
+          );
+        };
+
+        const stored = storedTheme();
+        apply(document, stored || (media.matches ? 'dark' : 'light'), Boolean(stored));
+
+        // 脚本如被视图切换再次遇到，不重复挂全局监听。
+        if (window.__ginkgoferryThemeReady) return;
+        window.__ginkgoferryThemeReady = true;
+
+        media.addEventListener('change', (event) => {
+          if (document.documentElement.dataset.themeManual !== 'true') {
+            apply(document, event.matches ? 'dark' : 'light', false);
+          }
+        });
+
+        // 换文档前把主题和浏览器栏颜色一起搬过去，避免闪屏或颜色错配。
+        document.addEventListener('astro:before-swap', (event) => {
+          const theme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+          apply(
+            event.newDocument,
+            theme,
+            document.documentElement.dataset.themeManual === 'true',
+          );
+        });
+      })();
     </script>
   </head>
   <body>

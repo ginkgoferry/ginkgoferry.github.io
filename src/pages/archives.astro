@@ -2,14 +2,16 @@
 import BaseLayout from '../layouts/BaseLayout.astro';
 import RightRail from '../components/RightRail.astro';
 import FormattedDate from '../components/FormattedDate.astro';
-import { getSortedPosts } from '../utils/posts';
+import { getSortedPosts, siteDateString } from '../utils/posts';
 import { postPath } from '../utils/urls';
 
 const posts = await getSortedPosts();
 
 const byYear = posts.reduce<Map<number, typeof posts>>((acc, post) => {
-  const year = post.data.pubDate.getFullYear();
-  acc.set(year, [...(acc.get(year) ?? []), post]);
+  const year = Number(siteDateString(post.data.pubDate).slice(0, 4));
+  const list = acc.get(year);
+  if (list) list.push(post);
+  else acc.set(year, [post]);
   return acc;
 }, new Map());
 
@@ -22,6 +24,12 @@ const years = [...byYear.keys()].sort((a, b) => b - a);
 >
   <h1><span class="underline-rough">archives</span></h1>
   <p class="muted count">bound by year · {posts.length} pages</p>
+
+  {
+    posts.length === 0 && (
+      <p class="muted empty">The archive is waiting for its first page.</p>
+    )
+  }
 
   {
     years.map((year) => (
@@ -49,6 +57,10 @@ const years = [...byYear.keys()].sort((a, b) => b - a);
 <style>
   .count {
     margin: 1rem 0 0;
+  }
+
+  .empty {
+    margin-top: 2rem;
   }
 
   section {

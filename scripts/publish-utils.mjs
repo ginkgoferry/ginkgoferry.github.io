@@ -61,7 +61,14 @@ export function validCalendarDate(value) {
 /** CLI 参数只在这里解析，未知选项、缺值和冲突都明确报错。 */
 export function parsePublishArgs(argv) {
   const files = [];
-  const opts = { tags: [], push: false, force: false, draft: false, category: '' };
+  const opts = {
+    tags: [],
+    push: false,
+    commit: false,
+    force: false,
+    draft: false,
+    category: '',
+  };
   const provided = new Set();
   const errors = [];
   let help = false;
@@ -94,6 +101,10 @@ export function parsePublishArgs(argv) {
       opts.push = true;
       continue;
     }
+    if (arg === '--commit') {
+      opts.commit = true;
+      continue;
+    }
     if (arg === '--force') {
       opts.force = true;
       continue;
@@ -108,6 +119,7 @@ export function parsePublishArgs(argv) {
     const optionMap = {
       '--tags': 'tags',
       '--title': 'title',
+      '--description': 'description',
       '--slug': 'slug',
       '--date': 'pubDate',
       '--category': 'category',
@@ -144,8 +156,15 @@ export function parsePublishArgs(argv) {
       errors.push('分类不能包含路径分隔符或控制字符');
     }
   }
-  if (files.length > 1 && (provided.has('slug') || provided.has('title'))) {
-    errors.push('批量发布时不能使用 --slug 或 --title；请逐篇指定');
+  if (opts.description) {
+    opts.description = opts.description.normalize('NFC').trim();
+    if (Array.from(opts.description).length < 10 || Array.from(opts.description).length > 240) {
+      errors.push('description 应为 10–240 个字符');
+    }
+  }
+  if (files.length > 1
+    && (provided.has('slug') || provided.has('title') || provided.has('description'))) {
+    errors.push('批量发布时不能使用 --slug、--title 或 --description；请逐篇指定');
   }
 
   return { files, opts, provided, errors, help };

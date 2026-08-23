@@ -56,7 +56,10 @@ function walk(node, slugger) {
           properties: {
             className: ['heading-anchor'],
             href: `#${id}`,
-            ariaLabel: 'link to this section',
+            // 避免“link to this section”被并入标题的可访问名称；
+            // 键盘/读屏用户使用右栏或浮动目录里的完整文字链接。
+            ariaHidden: 'true',
+            tabIndex: -1,
           },
           children: [],
         });

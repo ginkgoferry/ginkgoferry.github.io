@@ -1,5 +1,6 @@
 ---
 import { LOCALE, SITE_TIME_ZONE } from '../consts';
+import { siteDateString } from '../utils/posts';
 
 interface Props {
   date: Date;
@@ -17,4 +18,4 @@ const formatted = date.toLocaleDateString(LOCALE, {
 });
 ---
 
-<time datetime={date.toISOString().slice(0, 10)}>{formatted}</time>
+<time datetime={siteDateString(date)}>{formatted}</time>

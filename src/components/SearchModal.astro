@@ -311,6 +311,11 @@ import Doodle from './Doodle.astro';
       liveStatus.textContent = 'loading search index';
       load().then(render).catch(() => {
         liveStatus.textContent = 'search is temporarily unavailable';
+        results.textContent = '';
+        const message = document.createElement('li');
+        message.className = 'muted';
+        message.textContent = 'search is temporarily unavailable — please try again';
+        results.appendChild(message);
       });
     }
 

@@ -65,7 +65,16 @@ import Doodle from './Doodle.astro';
     const next =
       document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
     document.documentElement.dataset.theme = next;
-    localStorage.setItem('theme', next);
+    document.documentElement.dataset.themeManual = 'true';
+    document.querySelector('#theme-color')?.setAttribute(
+      'content',
+      next === 'dark' ? '#24312b' : '#faf6ec',
+    );
+    try {
+      localStorage.setItem('theme', next);
+    } catch {
+      // 隐私模式禁用存储时仍允许本页切换，只是不跨会话记忆。
+    }
     syncButton();
   });
 </script>

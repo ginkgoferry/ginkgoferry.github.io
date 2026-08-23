@@ -49,10 +49,18 @@ test('content check rejects invalid dates, empty alt text and escaped paths', (t
     '---',
     '![](../../../../etc/passwd)',
   ].join('\n'));
+  fs.writeFileSync(path.join(posts, 'empty.md'), [
+    '---',
+    "title: 'Empty'",
+    'pubDate: 2026-08-12',
+    '---',
+    '',
+  ].join('\n'));
 
   const result = checkContent(root);
   assert.ok(result.errors.some((error) => error.includes('pubDate 无效')));
   assert.ok(result.errors.some((error) => error.includes('updatedDate 无效')));
   assert.ok(result.errors.some((error) => error.includes('替代文本为空')));
   assert.ok(result.errors.some((error) => error.includes('超出站点目录')));
+  assert.ok(result.errors.some((error) => error.includes('正文为空')));
 });

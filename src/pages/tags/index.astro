@@ -27,19 +27,23 @@ const COLORS = [
   <h1><span class="underline-rough">tags</span></h1>
   <p class="muted count">{tags.length} stickers</p>
 
-  <div class="wall">
-    {
-      tags.map(([tag, count], i) => (
-        <a
-          href={tagPath(tag)}
-          class="sticker"
-          style={`color: ${COLORS[i % COLORS.length]}; --tilt: ${(i % 5) - 2}deg; font-size: ${count > 1 ? 1.15 : 1.05}rem`}
-        >
-          #{tag} ×{count}
-        </a>
-      ))
-    }
-  </div>
+  {
+    tags.length === 0 ? (
+      <p class="muted empty">No topic stickers have been pinned here yet.</p>
+    ) : (
+      <div class="wall">
+        {tags.map(([tag, count], i) => (
+          <a
+            href={tagPath(tag)}
+            class="sticker"
+            style={`color: ${COLORS[i % COLORS.length]}; --tilt: ${(i % 5) - 2}deg; font-size: ${count > 1 ? 1.15 : 1.05}rem`}
+          >
+            #{tag} ×{count}
+          </a>
+        ))}
+      </div>
+    )
+  }
 
   <Fragment slot="rail">
     <RightRail />
@@ -49,6 +53,10 @@ const COLORS = [
 <style>
   .count {
     margin: 1rem 0 0;
+  }
+
+  .empty {
+    margin-top: 2rem;
   }
 
   .wall {
