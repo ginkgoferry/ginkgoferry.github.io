@@ -1,0 +1,96 @@
+<section class="article-actions" aria-label="article actions">
+  <button type="button" data-copy-link>copy link</button>
+  <button type="button" data-share-link hidden>share</button>
+  <span class="status faint" data-action-status aria-live="polite"></span>
+</section>
+
+<script>
+  let articleActionsTeardown: (() => void) | null = null;
+
+  document.addEventListener('astro:page-load', () => {
+    articleActionsTeardown?.();
+    articleActionsTeardown = null;
+
+    const root = document.querySelector<HTMLElement>('.article-actions');
+    const copy = root?.querySelector<HTMLButtonElement>('[data-copy-link]');
+    const share = root?.querySelector<HTMLButtonElement>('[data-share-link]');
+    const status = root?.querySelector<HTMLElement>('[data-action-status]');
+    if (!root || !copy || !share || !status) return;
+
+    const controller = new AbortController();
+    const signal = controller.signal;
+    const canonical = (): string =>
+      document.querySelector<HTMLLinkElement>('link[rel="canonical"]')?.href
+      || `${location.origin}${location.pathname}`;
+    let clearTimer = 0;
+    const announce = (message: string) => {
+      window.clearTimeout(clearTimer);
+      status.textContent = message;
+      clearTimer = window.setTimeout(() => {
+        status.textContent = '';
+      }, 2400);
+    };
+
+    copy.addEventListener('click', async () => {
+      try {
+        if (!navigator.clipboard?.writeText) throw new Error('clipboard unavailable');
+        await navigator.clipboard.writeText(canonical());
+        announce('link copied');
+      } catch {
+        announce('could not copy — use the address bar');
+      }
+    }, { signal });
+
+    const canShare = typeof navigator.share === 'function';
+    share.hidden = !canShare;
+    if (canShare) {
+      share.addEventListener('click', async () => {
+        try {
+          await navigator.share({ title: document.title, url: canonical() });
+          announce('shared');
+        } catch (error) {
+          if (!(error instanceof DOMException) || error.name !== 'AbortError') {
+            announce('could not open sharing');
+          }
+        }
+      }, { signal });
+    }
+
+    articleActionsTeardown = () => {
+      window.clearTimeout(clearTimer);
+      controller.abort();
+    };
+  });
+</script>
+
+<style>
+  .article-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.55rem 0.8rem;
+    margin-top: 2.5rem;
+  }
+
+  button {
+    min-height: 2.5rem;
+    padding: 0.3rem 0.9rem;
+    border: 1.6px solid var(--line-strong);
+    border-radius: 9px 4px 10px 5px / 5px 10px 4px 9px;
+    background: var(--card);
+    color: var(--ink-soft);
+    box-shadow: 2px 3px 0 var(--shadow);
+    font: inherit;
+    cursor: pointer;
+  }
+
+  button:hover {
+    color: var(--red-text);
+    transform: translateY(-1px) rotate(-1deg);
+  }
+
+  .status {
+    min-height: 1.5em;
+    font-size: 0.9rem;
+  }
+</style>

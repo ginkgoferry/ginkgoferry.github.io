@@ -19,6 +19,9 @@ interface Props {
   publishedTime?: Date;
   modifiedTime?: Date;
   tags?: string[];
+  category?: string;
+  wordCount?: number;
+  readingMinutes?: number;
   noindex?: boolean;
 }
 
@@ -31,6 +34,9 @@ const {
   publishedTime,
   modifiedTime,
   tags,
+  category,
+  wordCount,
+  readingMinutes,
   noindex,
 } = Astro.props;
 ---
@@ -49,6 +55,9 @@ const {
       publishedTime={publishedTime}
       modifiedTime={modifiedTime}
       tags={tags}
+      category={category}
+      wordCount={wordCount}
+      readingMinutes={readingMinutes}
       noindex={noindex}
     />
     <script is:inline>

@@ -7,8 +7,11 @@ import TocFab from '../../components/TocFab.astro';
 import Comments from '../../components/Comments.astro';
 import Lightbox from '../../components/Lightbox.astro';
 import ReadingProgress from '../../components/ReadingProgress.astro';
+import RelatedPosts from '../../components/RelatedPosts.astro';
+import ArticleActions from '../../components/ArticleActions.astro';
 import { GOATCOUNTER_ID } from '../../consts';
-import { getSortedPosts, readingTime, wordCount, formatCount } from '../../utils/posts';
+import { getSortedPosts, postDescription, readingTime, relatedPosts, wordCount, formatCount } from '../../utils/posts';
+import { categoryPath, postPath, tagPath } from '../../utils/urls';
 
 export async function getStaticPaths() {
   const posts = await getSortedPosts();
@@ -27,16 +30,21 @@ const { post, newer, older } = Astro.props;
 const { Content, headings } = await render(post);
 const minutes = readingTime(post.body);
 const words = wordCount(post.body);
+const description = postDescription(post);
+const related = relatedPosts(await getSortedPosts(), post);
 ---
 
 <BaseLayout
   title={post.data.title}
-  description={post.data.description}
+  description={description}
   type="article"
   lang="zh-CN"
   publishedTime={post.data.pubDate}
   modifiedTime={post.data.updatedDate}
   tags={post.data.tags}
+  category={post.data.category}
+  wordCount={words}
+  readingMinutes={minutes}
 >
   <ReadingProgress />
   <Lightbox />
@@ -46,7 +54,7 @@ const words = wordCount(post.body);
       <p class="meta faint">
         {
           post.data.category && (
-            <a class="cat" href={`/categories/${post.data.category}/`}>
+            <a class="cat" href={categoryPath(post.data.category)}>
               § {post.data.category}
             </a>
           )
@@ -75,7 +83,7 @@ const words = wordCount(post.body);
           <p class="tags">
             {post.data.tags.map((tag: string, i: number) => (
               <a
-                href={`/tags/${tag}/`}
+                href={tagPath(tag)}
                 class="sticker"
                 style={`--tilt: ${i % 2 ? 1.3 : -1.5}deg`}
               >
@@ -95,7 +103,7 @@ const words = wordCount(post.body);
   <nav class="pager" aria-label="post navigation">
     {
       older ? (
-        <a href={`/posts/${older.id}/`} class="prev">
+        <a href={postPath(older.id)} class="prev">
           <span class="faint">← older</span>
           {older.data.title}
         </a>
@@ -105,7 +113,7 @@ const words = wordCount(post.body);
     }
     {
       newer && (
-        <a href={`/posts/${newer.id}/`} class="next">
+        <a href={postPath(newer.id)} class="next">
           <span class="faint">newer →</span>
           {newer.data.title}
         </a>
@@ -113,6 +121,8 @@ const words = wordCount(post.body);
     }
   </nav>
 
+  <ArticleActions />
+  <RelatedPosts entries={related} />
   <Comments />
 
   {

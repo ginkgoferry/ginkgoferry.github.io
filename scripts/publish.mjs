@@ -18,9 +18,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
+import { fileURLToPath } from 'node:url';
 import {
   findMarkdownImages,
   localDateString,
+  parsePublishArgs,
+  slugify,
   updateFrontmatter,
 } from './publish-utils.mjs';
 
@@ -35,46 +38,17 @@ try {
 // 测试可把输出定向到临时站点；日常运行始终使用仓库根目录。
 const ROOT = process.env.BLOG_PUBLISH_ROOT
   ? path.resolve(process.env.BLOG_PUBLISH_ROOT)
-  : path.resolve(new URL('..', import.meta.url).pathname);
+  : path.resolve(fileURLToPath(new URL('..', import.meta.url)));
 
 // ---------- 参数 ----------
-const argv = process.argv.slice(2);
-const files = [];
-const opts = { tags: [], push: false, force: false, draft: false, category: '' };
-const provided = new Set();
-for (let i = 0; i < argv.length; i++) {
-  const a = argv[i];
-  if (a === '--tags') {
-    provided.add('tags');
-    opts.tags = (argv[++i] ?? '').split(/[,，]/).map((s) => s.trim()).filter(Boolean);
-  }
-  else if (a === '--title') {
-    provided.add('title');
-    opts.title = argv[++i];
-  }
-  else if (a === '--slug') opts.slug = argv[++i];
-  else if (a === '--date') {
-    provided.add('pubDate');
-    opts.date = argv[++i];
-  }
-  else if (a === '--push') opts.push = true;
-  else if (a === '--force') opts.force = true;
-  else if (a === '--draft') {
-    provided.add('draft');
-    opts.draft = true;
-  }
-  else if (a === '--no-draft') {
-    provided.add('draft');
-    opts.draft = false;
-  }
-  else if (a === '--category') {
-    provided.add('category');
-    opts.category = argv[++i] ?? '';
-  }
-  else if (a === '--help' || a === '-h') {
-    console.log('用法: npm run publish -- <笔记.md> [--title 标题] [--slug url名] [--tags a,b] [--category 分类] [--date YYYY-MM-DD] [--draft | --no-draft] [--push] [--force]');
-    process.exit(0);
-  } else files.push(a);
+const { files, opts, provided, errors, help } = parsePublishArgs(process.argv.slice(2));
+if (help) {
+  console.log('用法: npm run publish -- <笔记.md> [--title 标题] [--slug url名] [--tags a,b] [--category 分类] [--date YYYY-MM-DD] [--draft | --no-draft] [--push] [--force]');
+  process.exit(0);
+}
+if (errors.length) {
+  for (const error of errors) console.error(`❌ ${error}`);
+  process.exit(1);
 }
 if (files.length === 0) {
   console.error('❌ 把 .md 文件拖进来：npm run publish -- <笔记.md>');
@@ -82,14 +56,6 @@ if (files.length === 0) {
 }
 
 const q = (s) => `'${String(s).replace(/'/g, "''")}'`;
-
-const slugify = (s) => {
-  const out = s
-    .toLowerCase()
-    .replace(/[^a-z0-9一-鿿]+/g, '-')
-    .replace(/^-+|-+$/g, '');
-  return out || `post-${Date.now()}`;
-};
 
 // ---------- 转换单篇 ----------
 let failed = false;
@@ -100,12 +66,17 @@ for (const file of files) {
     failed = true;
     continue;
   }
+  if (!fs.statSync(abs).isFile() || !/\.(?:md|markdown)$/i.test(abs)) {
+    console.error(`❌ 只支持 Markdown 文件：${abs}`);
+    failed = true;
+    continue;
+  }
   let src = fs.readFileSync(abs, 'utf8');
 
   // 已有 frontmatter 就原样保留，只转换正文
   let existingFm = '';
-  if (/^---\n/.test(src)) {
-    const m = src.match(/^---\n([\s\S]*?)\n---\n?/);
+  if (/^---\r?\n/.test(src)) {
+    const m = src.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n)?/);
     if (m) {
       existingFm = m[0];
       src = src.slice(m[0].length);
@@ -114,17 +85,25 @@ for (const file of files) {
 
   const base = path.basename(abs, path.extname(abs));
 
-  // 标题：--title > 首个一级标题 > 文件名
-  let title = opts.title;
+  // 标题：--title > 现有 frontmatter > 首个一级标题 > 文件名
+  const fmTitle = existingFm.match(/^title:\s*(['"]?)(.*?)\1\s*$/m)?.[2]?.trim();
+  let title = opts.title || fmTitle;
   const h1 = src.match(/^#\s+(.+)\s*$/m);
   if (!title && h1) {
     title = h1[1].trim();
-    src = src.replace(h1[0], ''); // 页面会渲染 frontmatter 标题，去掉正文里的重复 H1
   }
   if (!title) title = base;
+  // 页面会渲染 frontmatter 标题；正文里的 H1 会破坏标题层级，统一移除。
+  if (h1) src = src.replace(h1[0], '');
 
   const slug = opts.slug ?? slugify(base);
-  const postPath = path.join(ROOT, 'src/content/posts', `${slug}.md`);
+  const postsDir = path.join(ROOT, 'src/content/posts');
+  const postPath = path.resolve(postsDir, `${slug}.md`);
+  if (!postPath.startsWith(`${path.resolve(postsDir)}${path.sep}`)) {
+    console.error(`❌ slug 超出文章目录：${slug}`);
+    failed = true;
+    continue;
+  }
   const overwriting = fs.existsSync(postPath);
   if (overwriting && !opts.force) {
     console.error(`❌ 已存在 ${path.relative(ROOT, postPath)}，要覆盖请加 --force，或换 --slug`);
@@ -138,8 +117,19 @@ for (const file of files) {
   let n = 0;
   let webpCount = 0;
   const migrate = async (srcAttr) => {
-    if (/^(https?:)?\/\//.test(srcAttr) || srcAttr.startsWith('/images/')) return null;
-    const local = srcAttr.startsWith('/') ? srcAttr : path.resolve(path.dirname(abs), srcAttr);
+    if (/^(?:https?:)?\/\//i.test(srcAttr) || srcAttr.startsWith('/images/')) return null;
+    if (/^[a-z][a-z\d+.-]*:/i.test(srcAttr) && !srcAttr.toLowerCase().startsWith('file:')) return null;
+    let local;
+    try {
+      local = srcAttr.toLowerCase().startsWith('file:')
+        ? fileURLToPath(srcAttr)
+        : srcAttr.startsWith('/')
+          ? decodeURIComponent(srcAttr)
+          : path.resolve(path.dirname(abs), decodeURIComponent(srcAttr));
+    } catch {
+      console.warn(`⚠️ 图片路径无法解析，保持原样：${srcAttr}`);
+      return null;
+    }
     if (!fs.existsSync(local)) {
       console.warn(`⚠️ 图片不存在，保持原样：${srcAttr}`);
       return null;
@@ -179,12 +169,16 @@ for (const file of files) {
     return `/images/${slug}/${seen.get(local)}`;
   };
 
-  // <img src="..." alt="..." ...> → ![alt](...)
-  const imgTags = [...src.matchAll(/<img\s+[^>]*src="([^"]+)"[^>]*>/g)];
+  // HTML 图片兼容单双引号、属性换序与 file:// URL，再转换为 Markdown 图片。
+  const imgTags = [...src.matchAll(/<img\b[^>]*>/gi)];
   for (const mTag of imgTags) {
-    const url = await migrate(mTag[1]);
+    const srcMatch = mTag[0].match(/\bsrc\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/i);
+    const srcAttr = srcMatch?.[1] ?? srcMatch?.[2] ?? srcMatch?.[3];
+    if (!srcAttr) continue;
+    const url = await migrate(srcAttr);
     if (!url) continue;
-    const alt = (mTag[0].match(/alt="([^"]*)"/) ?? [])[1] ?? '';
+    const altMatch = mTag[0].match(/\balt\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
+    const alt = (altMatch?.[1] ?? altMatch?.[2] ?? '').replace(/]/g, '\\]');
     src = src.replace(mTag[0], `![${alt}](${url})`);
   }
   // ![alt](本地路径) → ![alt](/images/...)

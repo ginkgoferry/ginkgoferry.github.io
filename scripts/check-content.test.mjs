@@ -35,3 +35,24 @@ test('content check reports source-content integrity issues', (t) => {
   assert.ok(result.errors.some((error) => error.includes('早于 pubDate')));
   assert.ok(result.errors.some((error) => error.includes('替代文本缺少描述')));
 });
+
+test('content check rejects invalid dates, empty alt text and escaped paths', (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'blog-content-safe-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const posts = path.join(root, 'src/content/posts');
+  fs.mkdirSync(posts, { recursive: true });
+  fs.writeFileSync(path.join(posts, 'unsafe.md'), [
+    '---',
+    "title: 'Unsafe'",
+    'pubDate: 2026-02-30',
+    'updatedDate: tomorrow',
+    '---',
+    '![](../../../../etc/passwd)',
+  ].join('\n'));
+
+  const result = checkContent(root);
+  assert.ok(result.errors.some((error) => error.includes('pubDate 无效')));
+  assert.ok(result.errors.some((error) => error.includes('updatedDate 无效')));
+  assert.ok(result.errors.some((error) => error.includes('替代文本为空')));
+  assert.ok(result.errors.some((error) => error.includes('超出站点目录')));
+});

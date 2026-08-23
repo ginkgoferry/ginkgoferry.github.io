@@ -2,6 +2,7 @@
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import RightRail from '../../components/RightRail.astro';
 import { getCategories } from '../../utils/posts';
+import { categoryPath } from '../../utils/urls';
 
 const cats = await getCategories();
 const COLORS = [
@@ -30,7 +31,7 @@ const COLORS = [
         {
           cats.map((cat, i) => (
             <a
-              href={`/categories/${cat.name}/`}
+              href={categoryPath(cat.name)}
               class="shelf"
               style={`--tilt: ${i % 2 ? 0.7 : -0.7}deg`}
             >

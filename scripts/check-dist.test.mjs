@@ -15,10 +15,18 @@ test('dist check reports broken internal links and malformed feeds', (t) => {
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const dist = path.join(root, 'dist');
   fs.mkdirSync(dist, { recursive: true });
-  fs.writeFileSync(path.join(dist, 'index.html'), '<a href="/missing/">broken</a>');
+  fs.writeFileSync(path.join(dist, 'index.html'), '<a href="/missing/">broken</a><img srcset="/missing.webp 750w">');
   fs.writeFileSync(path.join(dist, 'rss.xml'), '<rss><channel></rss>');
+  fs.writeFileSync(path.join(dist, 'feed.json'), JSON.stringify({
+    version: 'https://jsonfeed.org/version/1',
+    feed_url: 'https://wrong.invalid/feed.json',
+    home_page_url: 'https://wrong.invalid/',
+    items: [{ id: 'one', url: 'two' }],
+  }));
 
   const result = checkDist(root);
   assert.ok(result.errors.some((error) => error.includes('站内资源')));
   assert.ok(result.errors.some((error) => error.includes('XML 无效')));
+  assert.ok(result.errors.some((error) => error.includes('JSON Feed 1.1')));
+  assert.ok(result.errors.some((error) => error.includes('id/url')));
 });

@@ -5,6 +5,8 @@ export const SITE_DESCRIPTION = 'A hand-drawn notebook about code and everyday t
 export const SITE_CREATED_DATE = '2026-08-11';
 // UI 文案用英文；文章内容（中文）由霞鹜文楷接管
 export const LOCALE = 'en-US';
+// 日期、建站天数与发布器都以作者所在时区为准，避免 CI（UTC）与本机显示不一致。
+export const SITE_TIME_ZONE = 'Asia/Shanghai';
 
 // 侧栏 logo 下面那句话
 export const SITE_MOTTO = 'Never odd or even.';

@@ -3,6 +3,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import RightRail from '../components/RightRail.astro';
 import FormattedDate from '../components/FormattedDate.astro';
 import { getSortedPosts } from '../utils/posts';
+import { postPath } from '../utils/urls';
 
 const posts = await getSortedPosts();
 
@@ -32,7 +33,7 @@ const years = [...byYear.keys()].sort((a, b) => b - a);
               <span class="faint date">
                 <FormattedDate date={post.data.pubDate} compact />
               </span>
-              <a href={`/posts/${post.id}/`}>{post.data.title}</a>
+              <a href={postPath(post.id)}>{post.data.title}</a>
             </li>
           ))}
         </ul>

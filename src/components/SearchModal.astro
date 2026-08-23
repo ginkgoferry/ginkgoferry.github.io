@@ -167,9 +167,17 @@ import Doodle from './Doodle.astro';
 </style>
 
 <script>
+  import {
+    prepareSearchEntries,
+    searchEntries,
+    snippetParts,
+  } from '../utils/search.mjs';
+
   interface Entry {
     id: string;
+    url: string;
     title: string;
+    description: string;
     tags: string[];
     category: string | null;
     date: string;
@@ -179,7 +187,9 @@ import Doodle from './Doodle.astro';
 
   interface SearchEntry extends Entry {
     normalizedTitle: string;
-    normalizedMeta: string;
+    normalizedDescription: string;
+    normalizedCategory: string;
+    normalizedTags: string[];
     normalizedBody: string;
   }
 
@@ -205,54 +215,39 @@ import Doodle from './Doodle.astro';
 
     // 索引懒加载：第一次点开搜索才去取 JSON
     let data: SearchEntry[] | null = null;
+    let dataPromise: Promise<SearchEntry[]> | null = null;
     async function load(): Promise<SearchEntry[]> {
       if (data) return data;
-      const r = await fetch('/search-index.json');
-      const entries = (await r.json()) as Entry[];
-      // 大小写规范化只做一次；输入时不再重复遍历并复制每篇正文。
-      data = entries.map((post) => ({
-        ...post,
-        normalizedTitle: post.title.toLocaleLowerCase(),
-        normalizedMeta: `${post.category || ''} ${post.tags.join(' ')}`.toLocaleLowerCase(),
-        normalizedBody: post.body.toLocaleLowerCase(),
-      }));
-      return data;
-    }
-
-    // 命中等级：0 标题 > 1 标签/分类 > 2 正文；同级保持时间倒序
-    function hit(post: SearchEntry, q: string): number {
-      if (post.normalizedTitle.indexOf(q) !== -1) return 0;
-      if (post.normalizedMeta.indexOf(q) !== -1) return 1;
-      if (post.normalizedBody.indexOf(q) !== -1) return 2;
-      return -1;
-    }
-
-    // 正文命中位置前后截一小段，命中词由调用方包 <mark>
-    function snippetOf(post: SearchEntry, q: string): string[] | null {
-      const at = post.normalizedBody.indexOf(q);
-      if (at === -1) return null;
-      const start = Math.max(0, at - 16);
-      const end = Math.min(post.body.length, at + q.length + 48);
-      return [
-        start > 0 ? '…' + post.body.slice(start, at) : post.body.slice(start, at),
-        post.body.slice(at, at + q.length),
-        end < post.body.length ? post.body.slice(at + q.length, end) + '…' : post.body.slice(at + q.length, end),
-      ];
+      if (dataPromise) return dataPromise;
+      dataPromise = (async () => {
+        const response = await fetch('/search-index.json');
+        if (!response.ok) throw new Error(`search index: ${response.status}`);
+        const entries = (await response.json()) as Entry[];
+        data = prepareSearchEntries(entries) as SearchEntry[];
+        return data;
+      })();
+      try {
+        return await dataPromise;
+      } catch (error) {
+        dataPromise = null;
+        throw error;
+      }
     }
 
     function render() {
       results.textContent = '';
-      const q = field.value.trim().toLowerCase();
+      const q = field.value.trim();
       if (!q) {
         liveStatus.textContent = 'type a word to search';
         return;
       }
       if (!data) return;
 
-      const matches = data
-        .map((p) => ({ post: p, level: hit(p, q) }))
-        .filter((m) => m.level !== -1)
-        .sort((a, b) => a.level - b.level);
+      const matches = searchEntries(data, q) as Array<{
+        post: SearchEntry;
+        score: number;
+        bodyTerm: string | null;
+      }>;
       const hits = matches.slice(0, 10);
 
       if (!hits.length) {
@@ -264,10 +259,10 @@ import Doodle from './Doodle.astro';
         return;
       }
 
-      hits.forEach(({ post }, index) => {
+      hits.forEach(({ post, bodyTerm }, index) => {
         const li = document.createElement('li');
         const a = document.createElement('a');
-        a.href = '/posts/' + post.id + '/';
+        a.href = post.url;
         a.textContent = post.title;
         a.dataset.resultIndex = String(index);
         const when = document.createElement('span');
@@ -276,20 +271,20 @@ import Doodle from './Doodle.astro';
         li.appendChild(a);
         li.appendChild(when);
 
-        // 标题没直接命中时，补一行正文片段帮读者确认
-        if (post.normalizedTitle.indexOf(q) === -1) {
-          const parts = snippetOf(post, q);
-          if (parts) {
-            const p = document.createElement('p');
-            p.className = 'snippet';
-            p.appendChild(document.createTextNode(parts[0]));
-            const mark = document.createElement('mark');
-            mark.textContent = parts[1];
-            p.appendChild(mark);
-            p.appendChild(document.createTextNode(parts[2]));
-            li.appendChild(p);
-          }
+        // 正文命中优先给上下文；否则显示摘要，避免只靠标题猜内容。
+        const p = document.createElement('p');
+        p.className = 'snippet';
+        const parts = snippetParts(post, bodyTerm);
+        if (parts) {
+          p.appendChild(document.createTextNode(parts[0]));
+          const mark = document.createElement('mark');
+          mark.textContent = parts[1];
+          p.appendChild(mark);
+          p.appendChild(document.createTextNode(parts[2]));
+        } else {
+          p.textContent = post.description;
         }
+        li.appendChild(p);
 
         results.appendChild(li);
       });

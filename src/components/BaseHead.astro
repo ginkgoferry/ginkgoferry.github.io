@@ -7,6 +7,7 @@ import {
   GOATCOUNTER_ID,
 } from '../consts';
 import '../styles/global.css';
+import { categoryPath } from '../utils/urls';
 
 interface Props {
   title: string;
@@ -18,6 +19,9 @@ interface Props {
   publishedTime?: Date;
   modifiedTime?: Date;
   tags?: string[];
+  category?: string;
+  wordCount?: number;
+  readingMinutes?: number;
   noindex?: boolean;
 }
 
@@ -30,6 +34,9 @@ const {
   publishedTime,
   modifiedTime,
   tags = [],
+  category,
+  wordCount,
+  readingMinutes,
   noindex = false,
 } = Astro.props;
 
@@ -42,21 +49,57 @@ const ogImageAlt = type === 'article'
   ? `${title} — ${SITE_TITLE}`
   : `${SITE_TITLE} — ${description}`;
 
-const schema = type === 'article'
+const articleSchema = type === 'article'
   ? {
-      '@context': 'https://schema.org',
       '@type': 'BlogPosting',
       headline: title,
       description,
-      mainEntityOfPage: canonical.href,
+      mainEntityOfPage: { '@type': 'WebPage', '@id': canonical.href },
       url: canonical.href,
       image: [ogImage.href],
       datePublished: publishedTime?.toISOString(),
       dateModified: (modifiedTime ?? publishedTime)?.toISOString(),
       author: { '@type': 'Person', name: AUTHOR },
       publisher: { '@type': 'Person', name: AUTHOR },
-      keywords: tags.length ? tags.join(', ') : undefined,
+      keywords: [...new Set([category, ...tags].filter(Boolean))].join(', ') || undefined,
+      articleSection: category,
+      wordCount,
+      timeRequired: readingMinutes ? `PT${readingMinutes}M` : undefined,
       inLanguage: lang,
+    }
+  : null;
+
+const schema = articleSchema
+  ? {
+      '@context': 'https://schema.org',
+      '@graph': [
+        articleSchema,
+        {
+          '@type': 'BreadcrumbList',
+          itemListElement: [
+            {
+              '@type': 'ListItem',
+              position: 1,
+              name: SITE_TITLE,
+              item: new URL('/', Astro.site).href,
+            },
+            ...(category
+              ? [{
+                  '@type': 'ListItem',
+                  position: 2,
+                  name: category,
+                  item: new URL(categoryPath(category), Astro.site).href,
+                }]
+              : []),
+            {
+              '@type': 'ListItem',
+              position: category ? 3 : 2,
+              name: title,
+              item: canonical.href,
+            },
+          ],
+        },
+      ],
     }
   : Astro.url.pathname === '/'
     ? {
@@ -86,6 +129,7 @@ const jsonLd = schema ? JSON.stringify(schema).replace(/</g, '\\u003c') : null;
 <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
 <link rel="sitemap" href="/sitemap-index.xml" />
 <link rel="alternate" type="application/rss+xml" title={`${SITE_TITLE} RSS`} href="/rss.xml" />
+<link rel="alternate" type="application/feed+json" title={`${SITE_TITLE} JSON Feed`} href="/feed.json" />
 
 <meta property="og:type" content={type} />
 <meta property="og:title" content={fullTitle} />
@@ -105,6 +149,7 @@ const jsonLd = schema ? JSON.stringify(schema).replace(/</g, '\\u003c') : null;
   <meta property="article:modified_time" content={modifiedTime.toISOString()} />
 )}
 {type === 'article' && <meta property="article:author" content={AUTHOR} />}
+{type === 'article' && category && <meta property="article:section" content={category} />}
 {type === 'article' && tags.map((tag) => <meta property="article:tag" content={tag} />)}
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content={fullTitle} />

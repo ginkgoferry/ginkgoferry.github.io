@@ -2,20 +2,59 @@ import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
 
+const taxonomyName = z
+  .string()
+  .trim()
+  .min(1, '分类或标签不能为空')
+  .max(80, '分类或标签不能超过 80 个字符')
+  .refine((value) => !/[\/\\\u0000-\u001f]/u.test(value), {
+    message: '分类或标签不能包含斜杠或控制字符',
+  })
+  .transform((value) => value.normalize('NFC'));
+
+const tags = z
+  .array(taxonomyName)
+  .max(20, '每篇文章最多使用 20 个标签')
+  .default([])
+  .superRefine((values, ctx) => {
+    const seen = new Set<string>();
+    values.forEach((value, index) => {
+      const key = value.toLocaleLowerCase();
+      if (seen.has(key)) {
+        ctx.addIssue({
+          code: 'custom',
+          message: `标签重复：${value}`,
+          path: [index],
+        });
+      }
+      seen.add(key);
+    });
+  });
+
 const posts = defineCollection({
   loader: glob({ base: './src/content/posts', pattern: '**/*.{md,mdx}' }),
-  schema: z.object({
-    title: z.string(),
-    // 用于订阅摘要和 SEO；不填时 Feed 会从正文自动截取。
-    description: z.string().optional(),
-    pubDate: z.coerce.date(),
-    updatedDate: z.coerce.date().optional(),
-    // 主分类（每篇一个），用于 /categories/；不填则只出现在 tags 里
-    category: z.string().optional(),
-    tags: z.array(z.string()).default([]),
-    // draft: true 的文章只在 dev 下可见，不会出现在构建产物里
-    draft: z.boolean().default(false),
-  }),
+  schema: z
+    .object({
+      title: z.string().trim().min(1).max(120),
+      // 用于订阅摘要和 SEO；不填时从正文自动截取。
+      description: z.string().trim().min(10).max(240).optional(),
+      pubDate: z.coerce.date(),
+      updatedDate: z.coerce.date().optional(),
+      // 主分类（每篇一个），用于 /categories/；不填则只出现在 tags 里
+      category: taxonomyName.optional(),
+      tags,
+      // draft: true 的文章只在 dev 下可见，不会出现在构建产物里
+      draft: z.boolean().default(false),
+    })
+    .superRefine((post, ctx) => {
+      if (post.updatedDate && post.updatedDate < post.pubDate) {
+        ctx.addIssue({
+          code: 'custom',
+          message: 'updatedDate 不能早于 pubDate',
+          path: ['updatedDate'],
+        });
+      }
+    }),
 });
 
 export const collections = { posts };

@@ -1,6 +1,7 @@
 ---
 import Doodle from './Doodle.astro';
 import { formatCount, getSiteStats, getSortedPosts } from '../utils/posts';
+import { postPath, tagPath } from '../utils/urls';
 
 interface Props {
   /** 首页主栏已有 recently scribbled，传 false 收起这栏避免重复 */
@@ -60,7 +61,7 @@ const COLORS = [
         {
           recent.map((post) => (
             <li>
-              <a href={`/posts/${post.id}/`}>
+              <a href={postPath(post.id)}>
                 <Doodle name="check" class="box" />
                 {post.data.title}
               </a>
@@ -79,7 +80,7 @@ const COLORS = [
     {
       tags.map(([tag, count], i) => (
         <a
-          href={`/tags/${tag}/`}
+          href={tagPath(tag)}
           class="sticker"
           style={`color: ${COLORS[i % COLORS.length]}; --tilt: ${i % 2 ? 1.4 : -1.6}deg; font-size: ${count > 1 ? 1.05 : 0.95}rem`}
         >

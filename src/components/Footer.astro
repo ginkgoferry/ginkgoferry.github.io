@@ -1,8 +1,9 @@
 ---
 import Doodle from './Doodle.astro';
 import { AUTHOR, GOATCOUNTER_ID } from '../consts';
+import { siteDateString } from '../utils/posts';
 
-const year = new Date().getFullYear();
+const year = siteDateString(new Date()).slice(0, 4);
 ---
 
 <footer class="footer" transition:persist="footer">

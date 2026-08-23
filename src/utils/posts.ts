@@ -1,5 +1,6 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
-import { SITE_CREATED_DATE } from '../consts';
+import { SITE_CREATED_DATE, SITE_TIME_ZONE } from '../consts';
+import { markdownToPlainText } from './text';
 
 /** 按发布时间倒序取文章；生产构建里过滤掉草稿。 */
 async function loadSortedPosts(): Promise<CollectionEntry<'posts'>[]> {
@@ -7,10 +8,12 @@ async function loadSortedPosts(): Promise<CollectionEntry<'posts'>[]> {
     import.meta.env.PROD ? !data.draft : true,
   );
 
-  return [...posts].sort(
-    (a: CollectionEntry<'posts'>, b: CollectionEntry<'posts'>) =>
-      b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
-  );
+  assertTaxonomyConsistency(posts);
+
+  return [...posts].sort((a, b) => {
+    const byDate = b.data.pubDate.valueOf() - a.data.pubDate.valueOf();
+    return byDate || a.id.localeCompare(b.id, 'zh-CN');
+  });
 }
 
 let productionPosts: Promise<CollectionEntry<'posts'>[]> | undefined;
@@ -41,14 +44,32 @@ export interface SiteStats {
   tags: number;
 }
 
+function calendarParts(date: Date): { year: number; month: number; day: number } {
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: SITE_TIME_ZONE,
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+  }).formatToParts(date);
+  const value = (type: Intl.DateTimeFormatPartTypes) =>
+    Number(parts.find((part) => part.type === type)?.value);
+  return { year: value('year'), month: value('month'), day: value('day') };
+}
+
+/** 作者时区下的 YYYY-MM-DD，用于跨本机/CI 一致的日期展示与比较。 */
+export function siteDateString(date: Date): string {
+  const { year, month, day } = calendarParts(date);
+  return `${year}-${String(month).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+}
+
 /** 右侧栏「小本子」统计，全部从真实内容算出来。 */
 async function calculateSiteStats(): Promise<SiteStats> {
   const posts = await getSortedPosts();
   const words = posts.reduce((sum, post) => sum + wordCount(post.body), 0);
   const [year, month, day] = SITE_CREATED_DATE.split('-').map(Number);
   const createdUtc = Date.UTC(year, month - 1, day);
-  const now = new Date();
-  const todayUtc = Date.UTC(now.getFullYear(), now.getMonth(), now.getDate());
+  const today = calendarParts(new Date());
+  const todayUtc = Date.UTC(today.year, today.month - 1, today.day);
   const days = Math.max(0, Math.floor((todayUtc - createdUtc) / 86400_000));
   const tags = new Set(posts.flatMap((post) => post.data.tags)).size;
 
@@ -80,6 +101,54 @@ export function getLatestUpdatedDate(
 /** 文章列表每页条数 */
 export const POSTS_PER_PAGE = 10;
 
+/** 文章自身摘要优先；缺省时从正文生成适合卡片与 meta 的纯文本摘要。 */
+export function postDescription(
+  post: CollectionEntry<'posts'>,
+  limit = 160,
+): string {
+  if (post.data.description) return post.data.description;
+  const plain = markdownToPlainText(post.body ?? '');
+  if (!plain) return post.data.title;
+  const characters = Array.from(plain);
+  return characters.length > limit
+    ? `${characters.slice(0, limit).join('')}…`
+    : plain;
+}
+
+export interface RelatedPost {
+  post: CollectionEntry<'posts'>;
+  score: number;
+  sharedTags: string[];
+}
+
+/** 同分类权重最高，其次按共享标签数；无任何主题交集的文章不冒充“相关”。 */
+export function relatedPosts(
+  posts: CollectionEntry<'posts'>[],
+  current: CollectionEntry<'posts'>,
+  limit = 3,
+): RelatedPost[] {
+  return posts
+    .filter((post) => post.id !== current.id)
+    .map((post) => {
+      const sharedTags = current.data.tags.filter((tag) => post.data.tags.includes(tag));
+      const sameCategory = Boolean(
+        current.data.category && post.data.category === current.data.category,
+      );
+      return {
+        post,
+        sharedTags,
+        score: (sameCategory ? 4 : 0) + sharedTags.length * 2,
+      };
+    })
+    .filter((entry) => entry.score > 0)
+    .sort((a, b) =>
+      b.score - a.score
+      || b.post.data.pubDate.valueOf() - a.post.data.pubDate.valueOf()
+      || a.post.id.localeCompare(b.post.id, 'zh-CN'),
+    )
+    .slice(0, limit);
+}
+
 export interface CategoryInfo {
   name: string;
   posts: CollectionEntry<'posts'>[];
@@ -108,6 +177,26 @@ let productionCategories: Promise<CategoryInfo[]> | undefined;
 export function getCategories(): Promise<CategoryInfo[]> {
   if (import.meta.env.DEV) return calculateCategories();
   return productionCategories ??= calculateCategories();
+}
+
+/** 大小写或 Unicode 组合形式不同但视觉同名的分类/标签会产生互相断开的路由。 */
+function assertTaxonomyConsistency(posts: CollectionEntry<'posts'>[]): void {
+  const categories = new Map<string, string>();
+  const tags = new Map<string, string>();
+
+  const remember = (map: Map<string, string>, value: string, kind: string) => {
+    const key = value.normalize('NFC').toLocaleLowerCase();
+    const existing = map.get(key);
+    if (existing && existing !== value) {
+      throw new Error(`${kind}写法不一致：“${existing}”与“${value}”`);
+    }
+    map.set(key, value);
+  };
+
+  for (const post of posts) {
+    if (post.data.category) remember(categories, post.data.category, '分类');
+    for (const tag of post.data.tags) remember(tags, tag, '标签');
+  }
 }
 
 function countTextUnits(body: string): { chinese: number; western: number } {

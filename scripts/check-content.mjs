@@ -2,7 +2,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import { findMarkdownImages } from './publish-utils.mjs';
+import { findMarkdownImages, validCalendarDate } from './publish-utils.mjs';
 
 function walk(dir) {
   if (!fs.existsSync(dir)) return [];
@@ -72,7 +72,9 @@ export function checkContent(root) {
 
     const source = fs.readFileSync(post, 'utf8');
     const title = frontmatterValue(source, 'title');
-    if (title) {
+    if (!title?.trim()) {
+      errors.push(`${relative} 缺少有效 title`);
+    } else {
       const titleKey = title.normalize('NFC').trim().toLowerCase();
       const existingTitle = titles.get(titleKey);
       if (existingTitle) {
@@ -84,13 +86,20 @@ export function checkContent(root) {
 
     const pubDate = frontmatterValue(source, 'pubDate');
     const updatedDate = frontmatterValue(source, 'updatedDate');
-    if (updatedDate && pubDate && updatedDate < pubDate) {
+    if (!pubDate || !validCalendarDate(pubDate)) {
+      errors.push(`${relative} 的 pubDate 无效（应为真实的 YYYY-MM-DD）`);
+    }
+    if (updatedDate && !validCalendarDate(updatedDate)) {
+      errors.push(`${relative} 的 updatedDate 无效（应为真实的 YYYY-MM-DD）`);
+    } else if (updatedDate && pubDate && validCalendarDate(pubDate) && updatedDate < pubDate) {
       errors.push(`${relative} 的 updatedDate ${updatedDate} 早于 pubDate ${pubDate}`);
     }
 
     for (const image of images(source)) {
       if (image.alt === undefined) {
         errors.push(`${relative} 的 HTML 图片缺少 alt 属性：${image.destination}`);
+      } else if (!image.alt.trim()) {
+        errors.push(`${relative} 的图片替代文本为空：${image.destination}`);
       } else if (isGenericImageAlt(image.alt)) {
         errors.push(`${relative} 的图片替代文本缺少描述：${image.alt}`);
       }
@@ -101,6 +110,12 @@ export function checkContent(root) {
       const resolved = target.startsWith('/')
         ? path.resolve(publicDir, `.${target}`)
         : path.resolve(path.dirname(post), target);
+
+      const allowedRoot = target.startsWith('/') ? path.resolve(publicDir) : path.resolve(root);
+      if (resolved !== allowedRoot && !resolved.startsWith(`${allowedRoot}${path.sep}`)) {
+        errors.push(`${relative} 的图片路径超出站点目录：${rawTarget}`);
+        continue;
+      }
 
       if (!fs.existsSync(resolved)) {
         errors.push(`${relative} 引用了不存在的图片：${rawTarget}`);

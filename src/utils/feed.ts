@@ -1,8 +1,8 @@
 import type { CollectionEntry } from 'astro:content';
 import { createMarkdownProcessor } from '@astrojs/markdown-remark';
-import { SITE_CREATED_DATE, SITE_DESCRIPTION, SITE_TITLE } from '../consts';
-import { getSortedPosts } from './posts';
-import { markdownToPlainText } from './text';
+import { AUTHOR, SITE_CREATED_DATE, SITE_DESCRIPTION, SITE_TITLE } from '../consts';
+import { getSortedPosts, postDescription } from './posts';
+import { postPath } from './urls';
 
 export interface FeedEntry {
   title: string;
@@ -36,15 +36,6 @@ export function escapeXml(value: string): string {
   });
 }
 
-/** 从 Markdown 正文生成短摘要；Frontmatter 可选 description 时优先使用它。 */
-function postSummary(post: CollectionEntry<'posts'>): string {
-  if (post.data.description) return post.data.description;
-
-  const plain = markdownToPlainText(post.body ?? '');
-
-  return plain ? `${plain.slice(0, 180)}${plain.length > 180 ? '…' : ''}` : post.data.title;
-}
-
 /**
  * Feed 全文渲染器：不带站内 rehype 插件（复制按钮/纸胶带对阅读器是噪音），
  * 代码块也不着色——阅读器里纯文本代码反而干净。
@@ -59,13 +50,20 @@ function getFeedProcessor() {
 
 async function postContentHtml(
   post: CollectionEntry<'posts'>,
-  site: URL,
+  postUrl: URL,
 ): Promise<string | undefined> {
   if (!post.body) return undefined;
   try {
     const { code } = await (await getFeedProcessor()).render(post.body);
-    // 站内相对链接 -> 绝对 URL，阅读器里图片和链接才打得开
-    return code.replace(/((?:src|href)=")\/([^"]*)(")/g, `$1${site.href}$2$3`);
+    // 根路径、相对路径和 #锚点都按文章 URL 解析；外链协议会由 URL 原样保留。
+    return code.replace(/\b(src|href)="([^"]+)"/g, (whole, attr, value) => {
+      if (/^(?:data|javascript):/i.test(value)) return whole;
+      try {
+        return `${attr}="${new URL(value, postUrl).href}"`;
+      } catch {
+        return whole;
+      }
+    });
   } catch {
     // 单篇渲染失败不该拖垮整条 Feed，退回纯摘要
     return undefined;
@@ -78,13 +76,14 @@ export async function getFeedData(site: URL): Promise<FeedData> {
   const entries = await Promise.all(
     posts.map(async (post) => {
       const updated = post.data.updatedDate ?? post.data.pubDate;
+      const url = new URL(postPath(post.id), site);
       return {
         title: post.data.title,
-        url: new URL(`/posts/${post.id}/`, site).href,
+        url: url.href,
         published: post.data.pubDate,
         updated,
-        summary: postSummary(post),
-        contentHtml: await postContentHtml(post, site),
+        summary: postDescription(post, 180),
+        contentHtml: await postContentHtml(post, url),
         categories: [...new Set(
           [post.data.category, ...post.data.tags].filter(
             (value): value is string => Boolean(value),
@@ -104,5 +103,30 @@ export async function getFeedData(site: URL): Promise<FeedData> {
     siteUrl: site.href,
     updated,
     entries,
+  };
+}
+
+export function jsonFeed(feed: FeedData): object {
+  return {
+    version: 'https://jsonfeed.org/version/1.1',
+    title: feed.title,
+    home_page_url: feed.siteUrl,
+    feed_url: new URL('/feed.json', feed.siteUrl).href,
+    description: feed.description,
+    language: 'zh-CN',
+    authors: [{ name: AUTHOR }],
+    items: feed.entries.map((entry) => ({
+      id: entry.url,
+      url: entry.url,
+      title: entry.title,
+      summary: entry.summary,
+      ...(entry.contentHtml
+        ? { content_html: entry.contentHtml }
+        : { content_text: entry.summary }),
+      date_published: entry.published.toISOString(),
+      date_modified: entry.updated.toISOString(),
+      tags: entry.categories,
+      authors: [{ name: AUTHOR }],
+    })),
   };
 }

@@ -1,5 +1,5 @@
 ---
-import { LOCALE } from '../consts';
+import { LOCALE, SITE_TIME_ZONE } from '../consts';
 
 interface Props {
   date: Date;
@@ -10,10 +10,11 @@ interface Props {
 const { date, compact = false } = Astro.props;
 
 const formatted = date.toLocaleDateString(LOCALE, {
+  timeZone: SITE_TIME_ZONE,
   year: 'numeric',
   month: compact ? 'numeric' : 'long',
   day: 'numeric',
 });
 ---
 
-<time datetime={date.toISOString()}>{formatted}</time>
+<time datetime={date.toISOString().slice(0, 10)}>{formatted}</time>
