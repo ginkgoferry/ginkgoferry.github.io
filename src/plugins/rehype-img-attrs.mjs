@@ -74,37 +74,43 @@ function variantPath(decodedPath, width) {
   return `${decodedPath.slice(0, -'.webp'.length)}@${width}w.webp`;
 }
 
-function enhanceImg(node) {
+async function enhanceImg(node, index) {
   const props = node.properties ?? (node.properties = {});
-  props.loading = 'lazy';
+  // 第一张正文图通常在首屏，是文章的 LCP 候选；其余图片继续懒加载。
+  props.loading = index === 0 ? 'eager' : 'lazy';
+  if (index === 0) props.fetchPriority = 'high';
   props.decoding = 'async';
 
   const src = typeof props.src === 'string' ? props.src : '';
-  if (!src.startsWith('/') || src.startsWith('//')) return Promise.resolve();
+  if (!src.startsWith('/') || src.startsWith('//')) return;
 
   const entry = localFile(src);
-  if (!entry) return Promise.resolve();
+  if (!entry) return;
 
-  return imageSize(entry).then((size) => {
-    if (!size) return;
-    if (!size) return;
-    props.width = size.width;
-    props.height = size.height;
+  const size = await imageSize(entry);
+  if (!size) return;
+  props.width = size.width;
+  props.height = size.height;
 
-    // 原图比变体宽得多、且变体确实存在，才值得给浏览器出选择题
-    const variant = variantPath(entry.decoded, 750);
-    if (!variant || size.width <= 900) return;
-    if (!fs.existsSync(path.join(PUBLIC_DIR, variant))) return;
+  // 原图比变体宽得多、且变体确实存在，才值得给浏览器出选择题
+  const variant = variantPath(entry.decoded, 750);
+  if (!variant || size.width <= 900) return;
+  if (!fs.existsSync(path.join(PUBLIC_DIR, variant))) return;
 
-    props.srcSet = `${toUrl(variant)} 750w, ${toUrl(entry.decoded)} ${size.width}w`;
-    props.sizes = '(max-width: 640px) 92vw, 700px';
-  });
+  props.srcSet = `${toUrl(variant)} 750w, ${toUrl(entry.decoded)} ${size.width}w`;
+  props.sizes = [
+    '(max-width: 899px) calc(100vw - 2.5rem)',
+    '(max-width: 1199px) calc(100vw - 19.375rem)',
+    '(min-width: 1400px) 770px',
+    'calc(100vw - 39.375rem)',
+  ].join(', ');
 }
 
 export function rehypeImgAttrs() {
   return async (tree) => {
     const jobs = [];
-    walk(tree, (img) => jobs.push(enhanceImg(img)));
+    let imageIndex = 0;
+    walk(tree, (img) => jobs.push(enhanceImg(img, imageIndex++)));
     await Promise.all(jobs);
   };
 }

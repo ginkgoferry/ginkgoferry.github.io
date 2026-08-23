@@ -42,7 +42,10 @@ export async function getStaticPaths({
 const { page } = Astro.props as { page: PageInfo };
 ---
 
-<BaseLayout title={`posts · page ${page.currentPage}`}>
+<BaseLayout
+  title={`posts · page ${page.currentPage}`}
+  description={`Browse page ${page.currentPage} of the notes collected in ${page.currentPage === 1 ? 'the' : 'this'} sketchbook.`}
+>
   <h1><span class="underline-rough">posts</span></h1>
   <p class="muted count">page {page.currentPage} of {page.lastPage}</p>
 

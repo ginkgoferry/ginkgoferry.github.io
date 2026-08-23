@@ -13,11 +13,19 @@ function walk(dir) {
 }
 
 function images(source) {
-  const markdown = findMarkdownImages(source).map((image) => image.destination);
+  const markdown = findMarkdownImages(source).map((image) => ({
+    destination: image.destination,
+    alt: image.alt,
+  }));
   const html = [...source.matchAll(/<img\s+([^>]*)>/gi)].map((match) => ({
     destination: match[1].match(/\bsrc=["']([^"']+)["']/i)?.[1] ?? '',
-  })).map((image) => image.destination);
-  return [...markdown, ...html].filter(Boolean);
+    alt: match[1].match(/\balt=["']([^"']*)["']/i)?.[1],
+  }));
+  return [...markdown, ...html].filter((image) => Boolean(image.destination));
+}
+
+function isGenericImageAlt(value) {
+  return /^(?:image|img|screen(?:shot)?|截图|截屏)(?:[\s_.-]|\d|$)/i.test(value.trim());
 }
 
 function frontmatterValue(source, key) {
@@ -80,7 +88,14 @@ export function checkContent(root) {
       errors.push(`${relative} 的 updatedDate ${updatedDate} 早于 pubDate ${pubDate}`);
     }
 
-    for (const rawTarget of images(source)) {
+    for (const image of images(source)) {
+      if (image.alt === undefined) {
+        errors.push(`${relative} 的 HTML 图片缺少 alt 属性：${image.destination}`);
+      } else if (isGenericImageAlt(image.alt)) {
+        errors.push(`${relative} 的图片替代文本缺少描述：${image.alt}`);
+      }
+
+      const rawTarget = image.destination;
       if (/^(?:[a-z]+:)?\/\//i.test(rawTarget) || /^(?:data:|#)/i.test(rawTarget)) continue;
       const target = decodePath(withoutQueryOrHash(rawTarget));
       const resolved = target.startsWith('/')

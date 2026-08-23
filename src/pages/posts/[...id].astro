@@ -31,8 +31,12 @@ const words = wordCount(post.body);
 
 <BaseLayout
   title={post.data.title}
+  description={post.data.description}
   type="article"
   lang="zh-CN"
+  publishedTime={post.data.pubDate}
+  modifiedTime={post.data.updatedDate}
+  tags={post.data.tags}
 >
   <ReadingProgress />
   <Lightbox />

@@ -16,7 +16,7 @@ test('content check reports source-content integrity issues', (t) => {
     'pubDate: 2026-08-12',
     'updatedDate: 2026-08-11',
     '---',
-    '![missing](/images/missing.png)',
+    '![Screenshot 2026-01-01](/images/missing.png)',
   ].join('\n'));
   fs.writeFileSync(path.join(posts, 'post.mdx'), [
     '---',
@@ -28,9 +28,10 @@ test('content check reports source-content integrity issues', (t) => {
 
   const result = checkContent(root);
   assert.equal(result.posts, 2);
-  assert.equal(result.errors.length, 5);
+  assert.equal(result.errors.length, 6);
   assert.ok(result.errors.some((error) => error.includes('slug 冲突')));
   assert.ok(result.errors.some((error) => error.includes('不存在的图片')));
   assert.ok(result.errors.some((error) => error.includes('标题重复')));
   assert.ok(result.errors.some((error) => error.includes('早于 pubDate')));
+  assert.ok(result.errors.some((error) => error.includes('替代文本缺少描述')));
 });

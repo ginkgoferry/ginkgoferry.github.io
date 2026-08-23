@@ -12,12 +12,28 @@ import BackToTop from '../components/BackToTop.astro';
 
 interface Props {
   title: string;
+  description?: string;
   type?: 'website' | 'article';
   /** 文章页正文是中文，传 'zh-CN' */
   lang?: string;
+  image?: string;
+  publishedTime?: Date;
+  modifiedTime?: Date;
+  tags?: string[];
+  noindex?: boolean;
 }
 
-const { title, type, lang = 'en-US' } = Astro.props;
+const {
+  title,
+  description,
+  type,
+  lang = 'en-US',
+  image,
+  publishedTime,
+  modifiedTime,
+  tags,
+  noindex,
+} = Astro.props;
 ---
 
 <!doctype html>
@@ -25,7 +41,17 @@ const { title, type, lang = 'en-US' } = Astro.props;
   <head>
     {/* 视图切换：站内导航不整页重载，只换正文区域，顶栏/侧栏原地不动 */}
     <ClientRouter />
-    <BaseHead title={title} type={type} />
+    <BaseHead
+      title={title}
+      description={description}
+      type={type}
+      lang={lang}
+      image={image}
+      publishedTime={publishedTime}
+      modifiedTime={modifiedTime}
+      tags={tags}
+      noindex={noindex}
+    />
     <script is:inline>
       // 首屏之前定好主题：手动切过听 localStorage，否则跟随系统。
       const stored = localStorage.getItem('theme');

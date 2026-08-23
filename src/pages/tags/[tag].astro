@@ -25,7 +25,10 @@ export async function getStaticPaths() {
 const { tag, posts } = Astro.props;
 ---
 
-<BaseLayout title={`#${tag}`}>
+<BaseLayout
+  title={`#${tag}`}
+  description={`Browse ${posts.length} ${posts.length === 1 ? 'note' : 'notes'} tagged ${tag}.`}
+>
   <h1>
     <span class="sticker" style="color: var(--red); --tilt: -1.5deg">#{tag}</span>
   </h1>

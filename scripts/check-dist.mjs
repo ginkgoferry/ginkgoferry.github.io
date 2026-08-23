@@ -89,6 +89,33 @@ export function checkDist(root) {
     const source = fs.readFileSync(file, 'utf8');
     const base = new URL(publicPathForFile(dist, file), 'https://local.invalid');
 
+    if (extension === '.html') {
+      const relative = path.relative(dist, file);
+      if (!/<html\b[^>]*\blang=["'][^"']+["']/i.test(source)) {
+        errors.push(`${relative} 缺少页面语言`);
+      }
+      if (!/<title>[^<]+<\/title>/i.test(source)) {
+        errors.push(`${relative} 缺少页面标题`);
+      }
+      if (!/<meta\b[^>]*\bname=["']description["'][^>]*\bcontent=["'][^"']+["']/i.test(source)) {
+        errors.push(`${relative} 缺少页面摘要`);
+      }
+      if (!/<link\b[^>]*\brel=["']canonical["'][^>]*\bhref=["'][^"']+["']/i.test(source)) {
+        errors.push(`${relative} 缺少 canonical URL`);
+      }
+      if (!/<meta\b[^>]*\bproperty=["']og:image:alt["'][^>]*\bcontent=["'][^"']+["']/i.test(source)) {
+        errors.push(`${relative} 缺少分享图片替代文本`);
+      }
+      if (/\bproperty=["']og:type["']\s+content=["']article["']/i.test(source)
+        && !/<script\b[^>]*\btype=["']application\/ld\+json["'][^>]*>[\s\S]*?"BlogPosting"/i.test(source)) {
+        errors.push(`${relative} 的文章缺少 BlogPosting 结构化数据`);
+      }
+      if (relative === '404.html'
+        && !/<meta\b[^>]*\bname=["']robots["'][^>]*\bcontent=["'][^"']*noindex/i.test(source)) {
+        errors.push('404.html 缺少 noindex');
+      }
+    }
+
     for (const raw of references(source, extension)) {
       // #anchor 及 data URL 内部经过编码的 %23anchor 都不是文件引用。
       if (/^(?:[a-z]+:|\/\/|#|%23|data:)/i.test(raw)) continue;
@@ -123,6 +150,6 @@ if (isMain) {
     for (const error of result.errors) console.error(`- ${error}`);
     process.exitCode = 1;
   } else {
-    console.log(`✅ 构建产物检查通过：${result.files} 个文件，站内链接、资源与 Feed 均正常`);
+    console.log(`✅ 构建产物检查通过：${result.files} 个文件，元数据、站内链接、资源与 Feed 均正常`);
   }
 }
