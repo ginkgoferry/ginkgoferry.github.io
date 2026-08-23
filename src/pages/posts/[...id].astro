@@ -157,22 +157,6 @@ const words = wordCount(post.body);
       }, 1600);
     }
 
-    function legacyCopy(text: string, btn: HTMLElement): void {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = "fixed";
-      ta.style.opacity = "0";
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        // 已废弃但仍是唯一兜底：clipboard API 不可用时的最后手段
-        if (document.execCommand('copy')) flash(btn);
-      } catch {
-        /* 剪贴板不可用就保持原样 */
-      }
-      ta.remove();
-    }
-
     document.addEventListener('click', (e) => {
       const btn =
         e.target instanceof Element
@@ -183,14 +167,8 @@ const words = wordCount(post.body);
       const pre = wrap && wrap.querySelector("pre");
       if (!pre) return;
       const text = pre.textContent || "";
-      if (navigator.clipboard && navigator.clipboard.writeText) {
-        navigator.clipboard.writeText(text).then(
-          () => flash(btn),
-          () => legacyCopy(text, btn),
-        );
-      } else {
-        legacyCopy(text, btn);
-      }
+      // 站点部署在 HTTPS；现代浏览器都提供异步 Clipboard API。
+      navigator.clipboard?.writeText(text).then(() => flash(btn)).catch(() => {});
     });
   })();
 </script>

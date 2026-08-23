@@ -170,6 +170,12 @@ import Doodle from './Doodle.astro';
     body: string;
   }
 
+  interface SearchEntry extends Entry {
+    normalizedTitle: string;
+    normalizedMeta: string;
+    normalizedBody: string;
+  }
+
   (function () {
     const btn = document.getElementById('search-open');
     const dlg = document.getElementById(
@@ -191,30 +197,32 @@ import Doodle from './Doodle.astro';
     const liveStatus = status;
 
     // 索引懒加载：第一次点开搜索才去取 JSON
-    let data: Entry[] | null = null;
-    async function load(): Promise<Entry[]> {
+    let data: SearchEntry[] | null = null;
+    async function load(): Promise<SearchEntry[]> {
       if (data) return data;
       const r = await fetch('/search-index.json');
-      data = (await r.json()) as Entry[];
+      const entries = (await r.json()) as Entry[];
+      // 大小写规范化只做一次；输入时不再重复遍历并复制每篇正文。
+      data = entries.map((post) => ({
+        ...post,
+        normalizedTitle: post.title.toLocaleLowerCase(),
+        normalizedMeta: `${post.category || ''} ${post.tags.join(' ')}`.toLocaleLowerCase(),
+        normalizedBody: post.body.toLocaleLowerCase(),
+      }));
       return data;
     }
 
     // 命中等级：0 标题 > 1 标签/分类 > 2 正文；同级保持时间倒序
-    function hit(post: Entry, q: string): number {
-      if (post.title.toLowerCase().indexOf(q) !== -1) return 0;
-      if (
-        (post.category || '').toLowerCase().indexOf(q) !== -1 ||
-        post.tags.some((t) => t.toLowerCase().indexOf(q) !== -1)
-      )
-        return 1;
-      if (post.body.toLowerCase().indexOf(q) !== -1) return 2;
+    function hit(post: SearchEntry, q: string): number {
+      if (post.normalizedTitle.indexOf(q) !== -1) return 0;
+      if (post.normalizedMeta.indexOf(q) !== -1) return 1;
+      if (post.normalizedBody.indexOf(q) !== -1) return 2;
       return -1;
     }
 
     // 正文命中位置前后截一小段，命中词由调用方包 <mark>
-    function snippetOf(post: Entry, q: string): string[] | null {
-      const body = post.body.toLowerCase();
-      const at = body.indexOf(q);
+    function snippetOf(post: SearchEntry, q: string): string[] | null {
+      const at = post.normalizedBody.indexOf(q);
       if (at === -1) return null;
       const start = Math.max(0, at - 16);
       const end = Math.min(post.body.length, at + q.length + 48);
@@ -262,7 +270,7 @@ import Doodle from './Doodle.astro';
         li.appendChild(when);
 
         // 标题没直接命中时，补一行正文片段帮读者确认
-        if (post.title.toLowerCase().indexOf(q) === -1) {
+        if (post.normalizedTitle.indexOf(q) === -1) {
           const parts = snippetOf(post, q);
           if (parts) {
             const p = document.createElement('p');
@@ -315,7 +323,11 @@ import Doodle from './Doodle.astro';
       }
     });
 
-    field.addEventListener('input', render);
+    let renderTimer = 0;
+    field.addEventListener('input', () => {
+      window.clearTimeout(renderTimer);
+      renderTimer = window.setTimeout(render, 120);
+    });
     field.addEventListener('keydown', (event) => {
       if (event.key === 'Enter') {
         // 回车直接去第一个结果

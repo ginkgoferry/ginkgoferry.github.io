@@ -2,15 +2,23 @@ import { getCollection, type CollectionEntry } from 'astro:content';
 import { SITE_CREATED_DATE } from '../consts';
 
 /** 按发布时间倒序取文章；生产构建里过滤掉草稿。 */
-export async function getSortedPosts(): Promise<CollectionEntry<'posts'>[]> {
+async function loadSortedPosts(): Promise<CollectionEntry<'posts'>[]> {
   const posts = await getCollection('posts', ({ data }: CollectionEntry<'posts'>) =>
     import.meta.env.PROD ? !data.draft : true,
   );
 
-  return posts.sort(
+  return [...posts].sort(
     (a: CollectionEntry<'posts'>, b: CollectionEntry<'posts'>) =>
       b.data.pubDate.valueOf() - a.data.pubDate.valueOf(),
   );
+}
+
+let productionPosts: Promise<CollectionEntry<'posts'>[]> | undefined;
+
+/** 生产构建中所有页面共享同一次内容读取；开发时不缓存，保证 HMR 内容新鲜。 */
+export function getSortedPosts(): Promise<CollectionEntry<'posts'>[]> {
+  if (import.meta.env.DEV) return loadSortedPosts();
+  return productionPosts ??= loadSortedPosts();
 }
 
 /**
@@ -34,7 +42,7 @@ export interface SiteStats {
 }
 
 /** 右侧栏「小本子」统计，全部从真实内容算出来。 */
-export async function getSiteStats(): Promise<SiteStats> {
+async function calculateSiteStats(): Promise<SiteStats> {
   const posts = await getSortedPosts();
   const words = posts.reduce((sum, post) => sum + wordCount(post.body), 0);
   const [year, month, day] = SITE_CREATED_DATE.split('-').map(Number);
@@ -45,6 +53,13 @@ export async function getSiteStats(): Promise<SiteStats> {
   const tags = new Set(posts.flatMap((post) => post.data.tags)).size;
 
   return { posts: posts.length, words, days, tags };
+}
+
+let productionStats: Promise<SiteStats> | undefined;
+
+export function getSiteStats(): Promise<SiteStats> {
+  if (import.meta.env.DEV) return calculateSiteStats();
+  return productionStats ??= calculateSiteStats();
 }
 
 /** 12345 → "12.3k"，小数字原样返回。 */
@@ -71,19 +86,28 @@ export interface CategoryInfo {
 }
 
 /** 按 category 汇总（每篇一个主分类），篇数多的排前面。 */
-export async function getCategories(): Promise<CategoryInfo[]> {
+async function calculateCategories(): Promise<CategoryInfo[]> {
   const posts = await getSortedPosts();
   const map = new Map<string, CollectionEntry<'posts'>[]>();
 
   for (const post of posts) {
     const cat = post.data.category;
     if (!cat) continue;
-    map.set(cat, [...(map.get(cat) ?? []), post]);
+    const existing = map.get(cat);
+    if (existing) existing.push(post);
+    else map.set(cat, [post]);
   }
 
   return [...map.entries()]
     .map(([name, list]) => ({ name, posts: list }))
     .sort((a, b) => b.posts.length - a.posts.length);
+}
+
+let productionCategories: Promise<CategoryInfo[]> | undefined;
+
+export function getCategories(): Promise<CategoryInfo[]> {
+  if (import.meta.env.DEV) return calculateCategories();
+  return productionCategories ??= calculateCategories();
 }
 
 function countTextUnits(body: string): { chinese: number; western: number } {
