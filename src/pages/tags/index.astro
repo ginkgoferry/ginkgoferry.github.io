@@ -11,7 +11,12 @@ for (const post of posts) {
 }
 const tags = [...tagCount.entries()].sort((a, b) => b[1] - a[1]);
 
-const COLORS = ['var(--red)', 'var(--blue)', 'var(--green)', 'var(--yellow)'];
+const COLORS = [
+  'var(--red-text)',
+  'var(--blue-text)',
+  'var(--green-text)',
+  'var(--yellow-text)',
+];
 ---
 
 <BaseLayout title="tags">

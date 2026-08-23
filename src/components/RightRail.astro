@@ -20,7 +20,12 @@ for (const post of posts) {
 }
 const tags = [...tagCount.entries()].sort((a, b) => b[1] - a[1]).slice(0, 12);
 
-const COLORS = ['var(--red)', 'var(--blue)', 'var(--green)', 'var(--yellow)'];
+const COLORS = [
+  'var(--red-text)',
+  'var(--blue-text)',
+  'var(--green-text)',
+  'var(--yellow-text)',
+];
 ---
 
 <section>
@@ -28,19 +33,19 @@ const COLORS = ['var(--red)', 'var(--blue)', 'var(--green)', 'var(--yellow)'];
   <span class="squiggle"></span>
   <div class="stats-grid">
     <div class="stat hand-box wobble-a">
-      <span class="n" style="color: var(--red)">{stats.posts}</span>
+      <span class="n" style="color: var(--red-text)">{stats.posts}</span>
       <span class="l">posts</span>
     </div>
     <div class="stat hand-box wobble-b">
-      <span class="n" style="color: var(--blue)">{formatCount(stats.words)}</span>
+      <span class="n" style="color: var(--blue-text)">{formatCount(stats.words)}</span>
       <span class="l">words</span>
     </div>
     <div class="stat hand-box wobble-c">
-      <span class="n" style="color: var(--green)">{stats.days}</span>
+      <span class="n" style="color: var(--green-text)">{stats.days}</span>
       <span class="l">days</span>
     </div>
     <div class="stat hand-box wobble-a">
-      <span class="n" style="color: var(--yellow)">{stats.tags}</span>
+      <span class="n" style="color: var(--yellow-text)">{stats.tags}</span>
       <span class="l">tags</span>
     </div>
   </div>

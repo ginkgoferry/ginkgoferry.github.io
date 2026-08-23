@@ -22,6 +22,11 @@
   --blue: #33707e;
   --yellow: #d9a13b;
   --green: #6a7f4f;
+  /* 普通字号文字使用更深的版本；原色保留给线条、胶带和大面积装饰 */
+  --red-text: #aa3e24;
+  --blue-text: #2f6875;
+  --yellow-text: #76551d;
+  --green-text: #53683e;
   --highlight: rgba(217, 161, 59, 0.32);
   --tape: rgba(213, 178, 106, 0.45);
   --shadow: rgba(58, 50, 38, 0.16);
@@ -57,6 +62,10 @@
   --blue: #82b8c6;
   --yellow: #e2c07c;
   --green: #a4bd86;
+  --red-text: #e08a6d;
+  --blue-text: #82b8c6;
+  --yellow-text: #e2c07c;
+  --green-text: #a4bd86;
   --highlight: rgba(226, 192, 124, 0.26);
   --tape: rgba(233, 229, 216, 0.18);
   --shadow: rgba(0, 0, 0, 0.35);
@@ -97,7 +106,19 @@ html {
 
 body {
   margin: 0;
-  background: var(--paper);
+  background-color: var(--paper);
+  background-image:
+    radial-gradient(
+      circle at 12% 8%,
+      color-mix(in srgb, var(--yellow) 5%, transparent),
+      transparent 28rem
+    ),
+    radial-gradient(
+      circle at 88% 30%,
+      color-mix(in srgb, var(--blue) 4%, transparent),
+      transparent 34rem
+    );
+  background-attachment: fixed;
   color: var(--ink);
   font-family: var(--font-hand);
   /* 文楷拉丁 x-height 正常，不用像 Caveat 那样补偿放大 */
@@ -139,7 +160,7 @@ a {
 }
 
 a:hover {
-  color: var(--red);
+  color: var(--red-text);
   text-decoration-color: currentColor;
 }
 
@@ -265,7 +286,8 @@ a:hover {
 .note {
   position: relative;
   display: block;
-  background: var(--card);
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--card) 97%, white), var(--card));
   border: 1.6px solid var(--line-strong);
   border-radius: 6px 18px 8px 20px / 16px 7px 18px 8px;
   box-shadow: 3px 4px 0 var(--shadow);
@@ -284,7 +306,8 @@ a:hover {
 /* 手绘小盒子：右栏 widget、统计格 */
 .hand-box {
   border: 1.7px solid var(--line-strong);
-  background: var(--card);
+  background:
+    linear-gradient(145deg, color-mix(in srgb, var(--card) 97%, white), var(--card));
   padding: 1rem 1.1rem;
 }
 
@@ -304,7 +327,9 @@ a:hover {
   top: 0;
   z-index: 50;
   height: var(--topbar-h);
-  background: var(--paper);
+  background: color-mix(in srgb, var(--paper) 92%, transparent);
+  -webkit-backdrop-filter: blur(12px);
+  backdrop-filter: blur(12px);
   display: flex;
   align-items: center;
   gap: 1rem;
@@ -346,7 +371,32 @@ a:hover {
 
 /* 窄屏顶栏只留站名和主题按钮，统计文字放不下就收起来 */
 @media (max-width: 640px) {
+  .topbar {
+    gap: 0.65rem;
+    padding-inline: 0.9rem;
+  }
+
   .topbar .num {
+    display: none;
+  }
+
+  .topbar .grow {
+    min-width: 0;
+  }
+
+  .topbar-brand {
+    min-width: 0;
+  }
+
+  .topbar-brand > span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 480px) {
+  .topbar-suffix {
     display: none;
   }
 }
@@ -361,6 +411,10 @@ a:hover {
   grid-template-columns: minmax(0, 1fr);
   gap: 0 2.5rem;
   padding: 2rem 1.25rem 4rem;
+}
+
+main {
+  min-width: 0;
 }
 
 @media (min-width: 900px) {
@@ -378,6 +432,25 @@ a:hover {
 /* --- 左侧栏 --- */
 .sidebar {
   min-width: 0;
+}
+
+@media (max-width: 899.98px) {
+  .columns {
+    padding-top: 1rem;
+  }
+
+  .sidebar {
+    min-width: 0;
+    margin-bottom: 1.8rem;
+    padding-bottom: 0.65rem;
+    border-bottom: 1.5px dashed var(--line);
+  }
+
+  .sidebar .brand,
+  .sidebar .motto,
+  .sidebar .side-bottom {
+    display: none;
+  }
 }
 
 @media (min-width: 900px) {
@@ -459,17 +532,47 @@ a:hover {
 }
 
 .icon-link {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
   color: var(--ink-soft);
   text-decoration: none;
+  border-radius: 50%;
 }
 
 .icon-link:hover {
-  color: var(--red);
+  color: var(--red-text);
+  background: color-mix(in srgb, var(--red) 8%, transparent);
 }
 
 .icon-link svg {
   width: 1.25rem;
   height: 1.25rem;
+}
+
+@media (max-width: 899.98px) {
+  .side-nav {
+    margin-top: 0;
+    flex-wrap: nowrap;
+    gap: 0.25rem;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: none;
+    padding: 0.2rem 0.1rem 0.55rem;
+  }
+
+  .side-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  .side-nav a {
+    flex: none;
+    min-height: 2.5rem;
+    padding: 0.3rem 0.65rem;
+    font-size: 1.05rem;
+  }
 }
 
 /* --- 右栏 --- */
@@ -617,6 +720,12 @@ a:hover {
   line-height: 1.9;
   /* 长链接/长单词不撑破版心 */
   overflow-wrap: break-word;
+}
+
+@media (min-width: 900px) and (max-width: 1199.98px) {
+  .prose {
+    max-width: 48rem;
+  }
 }
 
 /* 目录锚点跳转后，标题不被 sticky 顶栏盖住 */

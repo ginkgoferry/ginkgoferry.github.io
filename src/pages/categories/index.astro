@@ -4,7 +4,12 @@ import RightRail from '../../components/RightRail.astro';
 import { getCategories } from '../../utils/posts';
 
 const cats = await getCategories();
-const COLORS = ['var(--red)', 'var(--blue)', 'var(--green)', 'var(--yellow)'];
+const COLORS = [
+  'var(--red-text)',
+  'var(--blue-text)',
+  'var(--green-text)',
+  'var(--yellow-text)',
+];
 ---
 
 <BaseLayout title="categories">

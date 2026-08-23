@@ -9,7 +9,12 @@ import { getSortedPosts } from '../utils/posts';
 const posts = await getSortedPosts();
 const recent = posts.slice(0, 3);
 
-const COLORS = ['var(--red)', 'var(--blue)', 'var(--green)', 'var(--yellow)'];
+const COLORS = [
+  'var(--red-text)',
+  'var(--blue-text)',
+  'var(--green-text)',
+  'var(--yellow-text)',
+];
 // 贴纸大小错开一点，更像随手贴上去的
 const SIZES = [1.12, 0.98, 1.06, 0.94];
 ---
