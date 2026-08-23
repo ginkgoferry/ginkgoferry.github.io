@@ -576,6 +576,23 @@ main {
   }
 }
 
+@media (max-width: 640px) {
+  .side-nav .arrow {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .side-nav {
+    gap: 0.125rem;
+  }
+
+  .side-nav a {
+    padding-inline: 0.5rem;
+    font-size: 1rem;
+  }
+}
+
 /* --- 右栏 --- */
 .rail {
   display: none;
