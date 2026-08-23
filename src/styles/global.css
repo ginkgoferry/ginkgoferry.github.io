@@ -409,6 +409,7 @@ a:hover {
   margin-inline: auto;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
+  align-content: start;
   gap: 0 2.5rem;
   padding: 2rem 1.25rem 4rem;
 }
@@ -777,7 +778,7 @@ h4 {
    符号用 CSS 画，不放文字节点——避免混进 TOC 采集的标题文本 */
 .prose .heading-anchor {
   margin-left: 0.35em;
-  color: var(--red);
+  color: var(--red-text);
   font-size: 0.8em;
   text-decoration: none;
   opacity: 0;
@@ -902,12 +903,12 @@ h4 {
 }
 
 .prose .code-copy:hover {
-  color: var(--red);
+  color: var(--red-text);
   transform: rotate(0deg) translateY(-1px);
 }
 
 .prose .code-copy[data-copied] {
-  color: var(--green);
+  color: var(--green-text);
 }
 
 /* 触屏没有 hover，按钮一直放着 */

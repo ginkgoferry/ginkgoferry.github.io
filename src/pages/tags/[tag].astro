@@ -30,7 +30,7 @@ const { tag, posts } = Astro.props;
   description={`Browse ${posts.length} ${posts.length === 1 ? 'note' : 'notes'} tagged ${tag}.`}
 >
   <h1>
-    <span class="sticker" style="color: var(--red); --tilt: -1.5deg">#{tag}</span>
+    <span class="sticker" style="color: var(--red-text); --tilt: -1.5deg">#{tag}</span>
   </h1>
   <p class="muted count">{posts.length} posts under this sticker</p>
 
@@ -65,6 +65,6 @@ const { tag, posts } = Astro.props;
   }
 
   .back a {
-    color: var(--red);
+    color: var(--red-text);
   }
 </style>

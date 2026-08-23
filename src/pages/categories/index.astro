@@ -17,7 +17,7 @@ const COLORS = [
   description="Browse the notebook by its main subject shelves."
 >
   <h1><span class="underline-rough">categories</span></h1>
-  <p class="muted count">{cats.length} shelves</p>
+  <p class="muted count">{cats.length} {cats.length === 1 ? 'shelf' : 'shelves'}</p>
 
   {
     cats.length === 0 ? (

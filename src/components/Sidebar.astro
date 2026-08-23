@@ -9,7 +9,7 @@ const isActive = (href: string) =>
 const socialIcon = { GitHub: 'github', Email: 'mail', RSS: 'rss' } as const;
 ---
 
-<aside class="sidebar" transition:persist="sidebar">
+<aside class="sidebar" aria-label="site sidebar" transition:persist="sidebar">
   <a href="/" class="brand underline-rough">{SITE_TITLE}</a>
   <p class="motto">“{SITE_MOTTO}”</p>
 
@@ -44,8 +44,16 @@ const socialIcon = { GitHub: 'github', Email: 'mail', RSS: 'rss' } as const;
     document.querySelectorAll('.side-nav a').forEach((a) => {
       const href = a.getAttribute('href') || '';
       const active = href === '/' ? path === '/' : path.startsWith(href);
-      if (active) a.setAttribute('aria-current', 'page');
-      else a.removeAttribute('aria-current');
+      if (active) {
+        a.setAttribute('aria-current', 'page');
+      } else a.removeAttribute('aria-current');
     });
+
+    // 移动端导航是一行横向卷轴；直达深层栏目时让当前项自动出现在视野中。
+    const nav = document.querySelector<HTMLElement>('.side-nav');
+    const activeLink = nav?.querySelector<HTMLElement>('a[aria-current="page"]');
+    if (nav && activeLink && nav.scrollWidth > nav.clientWidth) {
+      activeLink.scrollIntoView({ block: 'nearest', inline: 'center' });
+    }
   });
 </script>

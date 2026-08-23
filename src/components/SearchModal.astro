@@ -2,7 +2,14 @@
 import Doodle from './Doodle.astro';
 ---
 
-<button id="search-open" type="button" class="search-btn wobble-a" aria-label="search">
+<button
+  id="search-open"
+  type="button"
+  class="search-btn wobble-a"
+  aria-label="search"
+  aria-keyshortcuts="Control+K Meta+K"
+  title="Search (⌘/Ctrl K)"
+>
   <Doodle name="search" />
 </button>
 
@@ -132,7 +139,7 @@ import Doodle from './Doodle.astro';
 
   .results :global(a:hover),
   .results :global(a:focus-visible) {
-    color: var(--red);
+    color: var(--red-text);
     text-decoration: underline;
     text-decoration-style: wavy;
   }
