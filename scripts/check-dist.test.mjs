@@ -15,7 +15,10 @@ test('dist check reports broken internal links and malformed feeds', (t) => {
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));
   const dist = path.join(root, 'dist');
   fs.mkdirSync(dist, { recursive: true });
-  fs.writeFileSync(path.join(dist, 'index.html'), '<a href="/missing/">broken</a><img srcset="/missing.webp 750w">');
+  fs.writeFileSync(
+    path.join(dist, 'index.html'),
+    '<html lang="EN-us"><body><h1 id="same">Home</h1><div id="same"></div><a href="/missing/">broken</a><a href="javascript:alert(1)">unsafe</a><img srcset="/missing.webp 750w"></body></html>',
+  );
   fs.writeFileSync(path.join(dist, 'rss.xml'), '<rss><channel></rss>');
   fs.writeFileSync(path.join(dist, 'feed.json'), JSON.stringify({
     version: 'https://jsonfeed.org/version/1',
@@ -30,4 +33,9 @@ test('dist check reports broken internal links and malformed feeds', (t) => {
   assert.ok(result.errors.some((error) => error.includes('JSON Feed 1.1')));
   assert.ok(result.errors.some((error) => error.includes('id/url')));
   assert.ok(result.errors.some((error) => error.includes('content_html 含相对 href')));
+  assert.ok(result.errors.some((error) => error.includes('页面语言不是规范形式')));
+  assert.ok(result.errors.some((error) => error.includes('重复 id')));
+  assert.ok(result.errors.some((error) => error.includes('不安全 URL')));
+  assert.ok(result.errors.some((error) => error.includes('缺少搜索索引')));
+  assert.ok(result.errors.some((error) => error.includes('缺少站点地图')));
 });

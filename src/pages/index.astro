@@ -54,10 +54,7 @@ const SIZES = [1.12, 0.98, 1.06, 0.94];
   {
     recent.length > 0 && (
       <section class="recent">
-        <h2 class="section-title">
-          recently scribbled
-          <span class="squiggle"></span>
-        </h2>
+        <h2 class="section-title title-squiggle">recently scribbled</h2>
         <div class="cards">
           {recent.map((post, i) => <PostCard post={post} index={i} />)}
         </div>
@@ -153,12 +150,7 @@ const SIZES = [1.12, 0.98, 1.06, 0.94];
 
   .section-title {
     font-size: 1.3rem;
-  }
-
-  .section-title .squiggle {
-    margin-top: 0.35rem;
-    width: 6.5rem;
-    color: var(--yellow);
+    --title-squiggle-color: var(--yellow);
   }
 
   .cards {

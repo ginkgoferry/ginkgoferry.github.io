@@ -16,6 +16,9 @@ interface Props {
   /** 文章页正文是中文，传 'zh-CN' */
   lang?: string;
   image?: string;
+  imageAlt?: string;
+  imageWidth?: number;
+  imageHeight?: number;
   publishedTime?: Date;
   modifiedTime?: Date;
   tags?: string[];
@@ -31,6 +34,9 @@ const {
   type,
   lang = 'en-US',
   image,
+  imageAlt,
+  imageWidth,
+  imageHeight,
   publishedTime,
   modifiedTime,
   tags,
@@ -52,6 +58,9 @@ const {
       type={type}
       lang={lang}
       image={image}
+      imageAlt={imageAlt}
+      imageWidth={imageWidth}
+      imageHeight={imageHeight}
       publishedTime={publishedTime}
       modifiedTime={modifiedTime}
       tags={tags}
@@ -79,6 +88,7 @@ const {
             'content',
             theme === 'dark' ? '#24312b' : '#faf6ec',
           );
+          if (doc === document) window.dispatchEvent(new Event('site:theme-change'));
         };
 
         const stored = storedTheme();
@@ -92,6 +102,13 @@ const {
           if (document.documentElement.dataset.themeManual !== 'true') {
             apply(document, event.matches ? 'dark' : 'light', false);
           }
+        });
+
+        // 另一标签页切换主题时同步；清除存储则重新跟随系统偏好。
+        window.addEventListener('storage', (event) => {
+          if (event.key !== 'theme') return;
+          const next = storedTheme();
+          apply(document, next || (media.matches ? 'dark' : 'light'), Boolean(next));
         });
 
         // 换文档前把主题和浏览器栏颜色一起搬过去，避免闪屏或颜色错配。

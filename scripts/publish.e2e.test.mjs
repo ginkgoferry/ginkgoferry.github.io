@@ -41,3 +41,84 @@ test('publish --no-draft turns an existing draft into a published post', (t) => 
   assert.match(published, /^updatedDate: \d{4}-\d{2}-\d{2}$/m);
   assert.doesNotMatch(published, /^draft: true$/m);
 });
+
+test('publish ignores code examples and migrates same-line images in source order', (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'blog-publish-images-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  const postsDir = path.join(root, 'src/content/posts');
+  const sourceDir = path.join(root, 'notes');
+  fs.mkdirSync(postsDir, { recursive: true });
+  fs.mkdirSync(sourceDir, { recursive: true });
+  for (const name of ['fake.svg', 'first.svg', 'second.svg']) {
+    fs.writeFileSync(
+      path.join(sourceDir, name),
+      '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"></svg>',
+    );
+  }
+  const source = path.join(sourceDir, 'article.md');
+  fs.writeFileSync(source, [
+    '```md',
+    '# fake title',
+    '![fake](fake.svg)',
+    '> [!NOTE]',
+    '```',
+    '# **Real** title',
+    '![first](first.svg) ![second](second.svg)',
+    '> [!NOTE]',
+    '>',
+    '> Real callout body.',
+  ].join('\n'));
+
+  const stdout = execFileSync(
+    process.execPath,
+    [script, source, '--slug', 'article'],
+    {
+      env: { ...process.env, BLOG_PUBLISH_ROOT: root },
+      encoding: 'utf8',
+    },
+  );
+
+  const published = fs.readFileSync(path.join(postsDir, 'article.md'), 'utf8');
+  assert.match(published, /^title: Real title$/m);
+  assert.match(published, /^# fake title$/m);
+  assert.doesNotMatch(published, /^# \*\*Real\*\* title$/m);
+  assert.match(published, /!\[fake\]\(fake\.svg\)/);
+  assert.match(published, /!\[first\]\(\/images\/article\/img-01\.svg\) !\[second\]\(\/images\/article\/img-02\.svg\)/);
+  assert.equal((published.match(/^> \[!NOTE\]$/gm) ?? []).length, 1);
+  assert.match(published, /^> Real callout body\.$/m);
+  assert.equal(fs.existsSync(path.join(root, 'public/images/article/img-03.svg')), false);
+  assert.match(stdout, /图片：2 张/);
+});
+
+test('publish validates preserved metadata before copying images', (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'blog-publish-invalid-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const sourceDir = path.join(root, 'notes');
+  fs.mkdirSync(path.join(root, 'src/content/posts'), { recursive: true });
+  fs.mkdirSync(sourceDir, { recursive: true });
+  fs.writeFileSync(
+    path.join(sourceDir, 'photo.svg'),
+    '<svg xmlns="http://www.w3.org/2000/svg" width="20" height="10"></svg>',
+  );
+  const source = path.join(sourceDir, 'invalid.md');
+  fs.writeFileSync(source, [
+    '---',
+    'title: Invalid taxonomy',
+    'pubDate: 2026-08-12',
+    "category: '..'",
+    '---',
+    '![photo](photo.svg)',
+  ].join('\n'));
+
+  assert.throws(() => execFileSync(
+    process.execPath,
+    [script, source, '--slug', 'invalid'],
+    {
+      env: { ...process.env, BLOG_PUBLISH_ROOT: root },
+      stdio: 'pipe',
+    },
+  ));
+  assert.equal(fs.existsSync(path.join(root, 'src/content/posts/invalid.md')), false);
+  assert.equal(fs.existsSync(path.join(root, 'public/images/invalid')), false);
+});

@@ -22,12 +22,19 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { execFileSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
+import { canonicalLanguageTag } from '../src/utils/language.mjs';
 import {
   findMarkdownImages,
+  firstMarkdownH1,
+  formatFrontmatter,
   localDateString,
+  maskMarkdownCode,
   parsePublishArgs,
+  parseFrontmatter,
   slugify,
+  taxonomyError,
   updateFrontmatter,
+  validCalendarDate,
 } from './publish-utils.mjs';
 
 // 可选依赖：装了 sharp 就把 PNG/JPEG 转成 WebP，体积大约降到 1/5
@@ -42,6 +49,55 @@ try {
 const ROOT = process.env.BLOG_PUBLISH_ROOT
   ? path.resolve(process.env.BLOG_PUBLISH_ROOT)
   : path.resolve(fileURLToPath(new URL('..', import.meta.url)));
+
+function metadataErrors(data) {
+  const errors = [];
+  if (typeof data.title !== 'string' || !data.title.trim() || data.title.trim().length > 120) {
+    errors.push('title 应为 1–120 个字符');
+  }
+  if (data.description !== undefined
+    && (typeof data.description !== 'string'
+      || data.description.trim().length < 10
+      || data.description.trim().length > 240)) {
+    errors.push('description 应为 10–240 个字符');
+  }
+  if (data.lang !== undefined && !canonicalLanguageTag(data.lang)) {
+    errors.push('lang 不是有效的 BCP 47 语言标签');
+  }
+  if (typeof data.pubDate !== 'string' || !validCalendarDate(data.pubDate)) {
+    errors.push('pubDate 应为真实的 YYYY-MM-DD');
+  }
+  if (data.updatedDate !== undefined
+    && (typeof data.updatedDate !== 'string' || !validCalendarDate(data.updatedDate))) {
+    errors.push('updatedDate 应为真实的 YYYY-MM-DD');
+  } else if (data.updatedDate && data.updatedDate < data.pubDate) {
+    errors.push('updatedDate 不能早于 pubDate');
+  }
+  if (data.category !== undefined
+    && (typeof data.category !== 'string' || taxonomyError(data.category))) {
+    errors.push('category 无效');
+  }
+  if (data.tags !== undefined) {
+    if (!Array.isArray(data.tags) || data.tags.length > 20) {
+      errors.push('tags 应为最多 20 项的数组');
+    } else {
+      const seen = new Set();
+      for (const tag of data.tags) {
+        if (typeof tag !== 'string' || taxonomyError(tag)) {
+          errors.push('tags 含无效标签');
+          continue;
+        }
+        const key = tag.normalize('NFC').trim().toLowerCase();
+        if (seen.has(key)) errors.push(`tags 含重复标签：${tag}`);
+        seen.add(key);
+      }
+    }
+  }
+  if (data.draft !== undefined && typeof data.draft !== 'boolean') {
+    errors.push('draft 必须是布尔值');
+  }
+  return errors;
+}
 
 // ---------- 参数 ----------
 const { files, opts, provided, errors, help } = parsePublishArgs(process.argv.slice(2));
@@ -58,8 +114,6 @@ if (files.length === 0) {
   process.exit(1);
 }
 
-const q = (s) => `'${String(s).replace(/'/g, "''")}'`;
-
 // ---------- 转换单篇 ----------
 let failed = false;
 for (const file of files) {
@@ -74,30 +128,43 @@ for (const file of files) {
     failed = true;
     continue;
   }
-  let src = fs.readFileSync(abs, 'utf8');
+  let src = fs.readFileSync(abs, 'utf8').replace(/^\uFEFF/, '');
 
   // 已有 frontmatter 就原样保留，只转换正文
   let existingFm = '';
-  if (/^---\r?\n/.test(src)) {
-    const m = src.match(/^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n)?/);
+  let existingData = {};
+  if (/^---[ \t]*\r?\n/.test(src)) {
+    const m = src.match(/^---[ \t]*\r?\n[\s\S]*?\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n)?/);
     if (m) {
       existingFm = m[0];
       src = src.slice(m[0].length);
+      try {
+        existingData = parseFrontmatter(existingFm);
+      } catch (error) {
+        console.error(`❌ ${path.basename(abs)} 的 ${error.message}`);
+        failed = true;
+        continue;
+      }
     }
   }
 
   const base = path.basename(abs, path.extname(abs));
 
   // 标题：--title > 现有 frontmatter > 首个一级标题 > 文件名
-  const fmTitle = existingFm.match(/^title:\s*(['"]?)(.*?)\1\s*$/m)?.[2]?.trim();
+  const fmTitle = typeof existingData.title === 'string' ? existingData.title.trim() : '';
   let title = opts.title || fmTitle;
-  const h1 = src.match(/^#\s+(.+)\s*$/m);
+  const h1 = firstMarkdownH1(src);
   if (!title && h1) {
-    title = h1[1].trim();
+    title = h1.title;
   }
-  if (!title) title = base;
+  if (!title) title = base.normalize('NFC').trim();
+  if (!title || title.length > 120) {
+    console.error(`❌ 标题应为 1–120 个字符：${title || '（空）'}`);
+    failed = true;
+    continue;
+  }
   // 页面会渲染 frontmatter 标题；正文里的 H1 会破坏标题层级，统一移除。
-  if (h1) src = src.replace(h1[0], '');
+  if (h1) src = src.slice(0, h1.start) + src.slice(h1.end);
 
   const slug = opts.slug ?? slugify(base);
   const postsDir = path.join(ROOT, 'src/content/posts');
@@ -110,6 +177,63 @@ for (const file of files) {
   const overwriting = fs.existsSync(postPath);
   if (overwriting && !opts.force) {
     console.error(`❌ 已存在 ${path.relative(ROOT, postPath)}，要覆盖请加 --force，或换 --slug`);
+    failed = true;
+    continue;
+  }
+
+  // 在任何图片复制之前先确定并验证日期，避免元数据错误留下孤立资源。
+  const today = localDateString();
+  const existingPubDate = typeof existingData.pubDate === 'string'
+    ? existingData.pubDate
+    : '';
+  const pubDate = (opts.date ?? existingPubDate) || today;
+  if (!validCalendarDate(pubDate)) {
+    console.error(`❌ ${path.basename(abs)} 的 pubDate 无效：${pubDate || '（缺失）'}`);
+    failed = true;
+    continue;
+  }
+
+  let fm;
+  let finalData;
+  try {
+    if (existingFm) {
+      const updates = {};
+      if (provided.has('title') || !fmTitle) updates.title = title;
+      if (provided.has('description')) updates.description = opts.description;
+      if (provided.has('lang')) updates.lang = opts.lang;
+      if (provided.has('pubDate') || !existingPubDate) updates.pubDate = pubDate;
+      if (provided.has('category')) updates.category = opts.category || null;
+      if (provided.has('tags')) updates.tags = opts.tags;
+      if (provided.has('draft')) updates.draft = opts.draft;
+      if (overwriting) updates.updatedDate = today >= pubDate ? today : null;
+      fm = updateFrontmatter(existingFm, updates);
+      finalData = { ...existingData, ...updates };
+      for (const [key, value] of Object.entries(finalData)) {
+        if (value === null) delete finalData[key];
+      }
+    } else {
+      finalData = {
+        title,
+        ...(opts.description ? { description: opts.description } : {}),
+        ...(opts.lang ? { lang: opts.lang } : {}),
+        pubDate,
+        ...(overwriting && today >= pubDate ? { updatedDate: today } : {}),
+        ...(opts.category ? { category: opts.category } : {}),
+        tags: opts.tags,
+        ...(opts.draft ? { draft: true } : {}),
+      };
+      fm = formatFrontmatter(finalData);
+    }
+  } catch (error) {
+    console.error(`❌ ${path.basename(abs)} 的 frontmatter 无法更新：${error.message}`);
+    failed = true;
+    continue;
+  }
+  const invalidMetadata = metadataErrors(finalData);
+  if (invalidMetadata.length) {
+    for (const error of invalidMetadata) {
+      console.error(`❌ ${path.basename(abs)} 的 ${error}`);
+    }
     failed = true;
     continue;
   }
@@ -127,13 +251,16 @@ for (const file of files) {
       local = srcAttr.toLowerCase().startsWith('file:')
         ? fileURLToPath(srcAttr)
         : srcAttr.startsWith('/')
-          ? decodeURIComponent(srcAttr)
-          : path.resolve(path.dirname(abs), decodeURIComponent(srcAttr));
+          ? decodeURIComponent(srcAttr).split(/[?#]/, 1)[0]
+          : path.resolve(
+              path.dirname(abs),
+              decodeURIComponent(srcAttr).split(/[?#]/, 1)[0],
+            );
     } catch {
       console.warn(`⚠️ 图片路径无法解析，保持原样：${srcAttr}`);
       return null;
     }
-    if (!fs.existsSync(local)) {
+    if (!fs.existsSync(local) || !fs.statSync(local).isFile()) {
       console.warn(`⚠️ 图片不存在，保持原样：${srcAttr}`);
       return null;
     }
@@ -172,53 +299,73 @@ for (const file of files) {
     return `/images/${slug}/${seen.get(local)}`;
   };
 
-  // HTML 图片兼容单双引号、属性换序与 file:// URL，再转换为 Markdown 图片。
-  const imgTags = [...src.matchAll(/<img\b[^>]*>/gi)];
-  for (const mTag of imgTags) {
-    const srcMatch = mTag[0].match(/\bsrc\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/i);
+  // HTML/Markdown 图片按原文顺序处理；代码示例里的图片语法不会被误迁移。
+  const masked = maskMarkdownCode(src);
+  const htmlImages = [...masked.matchAll(/<img\b(?:[^>"']|"[^"]*"|'[^']*')*>/gi)]
+    .map((match) => ({
+      kind: 'html',
+      index: match.index,
+      full: src.slice(match.index, match.index + match[0].length),
+    }));
+  const markdownImages = findMarkdownImages(src).map((image) => ({
+    kind: 'markdown',
+    ...image,
+  }));
+  const replacements = [];
+  for (const image of [...htmlImages, ...markdownImages].sort((a, b) => a.index - b.index)) {
+    if (image.kind === 'markdown') {
+      const url = await migrate(image.destination);
+      if (url) replacements.push({
+        start: image.index,
+        end: image.index + image.full.length,
+        value: `![${image.alt}](${url})`,
+      });
+      continue;
+    }
+
+    const srcMatch = image.full.match(/\bsrc\s*=\s*(?:"([^"]+)"|'([^']+)'|([^\s>]+))/i);
     const srcAttr = srcMatch?.[1] ?? srcMatch?.[2] ?? srcMatch?.[3];
     if (!srcAttr) continue;
     const url = await migrate(srcAttr);
     if (!url) continue;
-    const altMatch = mTag[0].match(/\balt\s*=\s*(?:"([^"]*)"|'([^']*)')/i);
-    const alt = (altMatch?.[1] ?? altMatch?.[2] ?? '').replace(/]/g, '\\]');
-    src = src.replace(mTag[0], `![${alt}](${url})`);
+    const altMatch = image.full.match(/\balt\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/i);
+    const alt = (altMatch?.[1] ?? altMatch?.[2] ?? altMatch?.[3] ?? '')
+      .replace(/\\/g, '\\\\')
+      .replace(/]/g, '\\]');
+    replacements.push({
+      start: image.index,
+      end: image.index + image.full.length,
+      value: `![${alt}](${url})`,
+    });
   }
-  // ![alt](本地路径) → ![alt](/images/...)
-  const mdImgs = findMarkdownImages(src);
-  for (const mImg of mdImgs) {
-    const url = await migrate(mImg.destination);
-    if (url) src = src.replace(mImg.full, `![${mImg.alt}](${url})`);
+  for (const replacement of replacements.sort((a, b) => b.start - a.start)) {
+    src = src.slice(0, replacement.start) + replacement.value + src.slice(replacement.end);
   }
 
   // ---------- callout → 普通引用 ----------
-  src = src.replace(/^>\s*\[!\w+\]\s*\n>\s*\n/gm, '');
-  src = src.replace(/^>\s*\[!\w+\]\s*\n/gm, '');
-
-  const today = localDateString();
-  const pubDate = opts.date ?? today;
-
-  let fm;
-  if (existingFm) {
-    const updates = {};
-    if (provided.has('title')) updates.title = q(opts.title);
-    if (provided.has('description')) updates.description = q(opts.description);
-    if (provided.has('lang')) updates.lang = q(opts.lang);
-    if (provided.has('pubDate')) updates.pubDate = opts.date;
-    if (provided.has('category')) updates.category = opts.category ? q(opts.category) : null;
-    if (provided.has('tags')) updates.tags = `[${opts.tags.map(q).join(', ')}]`;
-    if (provided.has('draft')) updates.draft = String(opts.draft);
-    if (overwriting) updates.updatedDate = today;
-    fm = updateFrontmatter(existingFm, updates);
-  } else {
-    fm = `---\ntitle: ${q(title)}${opts.description ? `\ndescription: ${q(opts.description)}` : ''}${opts.lang ? `\nlang: ${q(opts.lang)}` : ''}\npubDate: ${pubDate}${overwriting ? `\nupdatedDate: ${today}` : ''}${opts.category ? `\ncategory: ${q(opts.category)}` : ''}\ntags: [${opts.tags.map(q).join(', ')}]${opts.draft ? '\ndraft: true' : ''}\n---\n`;
+  const calloutMask = maskMarkdownCode(src);
+  const calloutRemovals = [];
+  for (const match of calloutMask.matchAll(/^>\s*\[![A-Za-z0-9_-]+\]\s*(?:\r?\n|$)/gm)) {
+    let end = match.index + match[0].length;
+    const blankQuote = calloutMask.slice(end).match(/^>\s*(?:\r?\n|$)/);
+    if (blankQuote) end += blankQuote[0].length;
+    calloutRemovals.push({ start: match.index, end });
+  }
+  for (const removal of calloutRemovals.sort((a, b) => b.start - a.start)) {
+    src = src.slice(0, removal.start) + src.slice(removal.end);
   }
 
   fs.mkdirSync(path.dirname(postPath), { recursive: true });
   fs.writeFileSync(postPath, fm + src.replace(/^\n+/, '\n'));
 
-  console.log(`✅ 文章：${path.relative(ROOT, postPath)}${opts.draft ? '（草稿：本地可见，线上不发布）' : overwriting ? '（已覆盖，标记 updatedDate）' : ''}`);
-  console.log(`   标题：${title}　日期：${pubDate}　分类：${opts.category || '（无）'}　标签：${opts.tags.join(', ') || '（无）'}`);
+  const finalDraft = finalData.draft === true;
+  const finalCategory = typeof finalData.category === 'string' ? finalData.category : '';
+  const finalTags = Array.isArray(finalData.tags) ? finalData.tags : [];
+  const updateLabel = overwriting && finalData.updatedDate === today
+    ? '（已覆盖，标记 updatedDate）'
+    : overwriting ? '（已覆盖；发布日期在未来，未写入更早的 updatedDate）' : '';
+  console.log(`✅ 文章：${path.relative(ROOT, postPath)}${finalDraft ? '（草稿：本地可见，线上不发布）' : updateLabel}`);
+  console.log(`   标题：${title}　日期：${pubDate}　分类：${finalCategory || '（无）'}　标签：${finalTags.join(', ') || '（无）'}`);
   console.log(`   图片：${seen.size} 张 → public/images/${slug}/` + (webpCount ? `（${webpCount} 张已转 WebP）` : ''));
 
   // ---------- 上线 ----------

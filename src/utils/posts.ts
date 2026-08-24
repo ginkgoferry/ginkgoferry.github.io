@@ -1,6 +1,6 @@
 import { getCollection, type CollectionEntry } from 'astro:content';
 import { SITE_CREATED_DATE, SITE_TIME_ZONE } from '../consts';
-import { markdownToPlainText } from './text';
+import { markdownToPlainText } from './text.mjs';
 
 /** 按发布时间倒序取文章；生产构建里过滤掉草稿。 */
 async function loadSortedPosts(): Promise<CollectionEntry<'posts'>[]> {
@@ -32,7 +32,7 @@ export function readingTime(body: string | undefined): number {
 
   const { chinese, western } = countTextUnits(body);
 
-  return Math.max(1, Math.round(chinese / 400 + western / 200));
+  return Math.max(1, Math.ceil(chinese / 400 + western / 200));
 }
 
 export interface SiteStats {
@@ -119,6 +119,7 @@ export interface RelatedPost {
   post: CollectionEntry<'posts'>;
   score: number;
   sharedTags: string[];
+  sameCategory: boolean;
 }
 
 /** 同分类权重最高，其次按共享标签数；无任何主题交集的文章不冒充“相关”。 */
@@ -137,6 +138,7 @@ export function relatedPosts(
       return {
         post,
         sharedTags,
+        sameCategory,
         score: (sameCategory ? 4 : 0) + sharedTags.length * 2,
       };
     })
@@ -169,7 +171,9 @@ async function calculateCategories(): Promise<CategoryInfo[]> {
 
   return [...map.entries()]
     .map(([name, list]) => ({ name, posts: list }))
-    .sort((a, b) => b.posts.length - a.posts.length);
+    .sort((a, b) =>
+      b.posts.length - a.posts.length || a.name.localeCompare(b.name, 'zh-CN'),
+    );
 }
 
 let productionCategories: Promise<CategoryInfo[]> | undefined;
@@ -185,7 +189,7 @@ function assertTaxonomyConsistency(posts: CollectionEntry<'posts'>[]): void {
   const tags = new Map<string, string>();
 
   const remember = (map: Map<string, string>, value: string, kind: string) => {
-    const key = value.normalize('NFC').toLocaleLowerCase();
+    const key = value.normalize('NFC').toLowerCase();
     const existing = map.get(key);
     if (existing && existing !== value) {
       throw new Error(`${kind}写法不一致：“${existing}”与“${value}”`);
@@ -200,8 +204,9 @@ function assertTaxonomyConsistency(posts: CollectionEntry<'posts'>[]): void {
 }
 
 function countTextUnits(body: string): { chinese: number; western: number } {
-  const chinese = body.match(/\p{Script=Han}/gu)?.length ?? 0;
-  const western = body
+  const readable = markdownToPlainText(body, { includeCode: true });
+  const chinese = readable.match(/\p{Script=Han}/gu)?.length ?? 0;
+  const western = readable
     .replace(/\p{Script=Han}/gu, ' ')
     .match(/[a-zA-Z0-9]+(?:['’-][a-zA-Z0-9]+)*/g)?.length ?? 0;
 

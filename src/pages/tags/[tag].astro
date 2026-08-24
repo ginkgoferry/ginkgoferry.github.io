@@ -32,7 +32,9 @@ const { tag, posts } = Astro.props;
   <h1>
     <span class="sticker" style="color: var(--red-text); --tilt: -1.5deg">#{tag}</span>
   </h1>
-  <p class="muted count">{posts.length} posts under this sticker</p>
+  <p class="muted count">
+    {posts.length} {posts.length === 1 ? 'post' : 'posts'} under this sticker
+  </p>
 
   <div class="cards">
     {posts.map((post: CollectionEntry<'posts'>, i: number) => (

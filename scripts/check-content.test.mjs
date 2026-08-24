@@ -64,3 +64,35 @@ test('content check rejects invalid dates, empty alt text and escaped paths', (t
   assert.ok(result.errors.some((error) => error.includes('超出站点目录')));
   assert.ok(result.errors.some((error) => error.includes('正文为空')));
 });
+
+test('content check rejects disguised unsafe protocols but ignores code examples', (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'blog-content-links-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+  const posts = path.join(root, 'src/content/posts');
+  fs.mkdirSync(posts, { recursive: true });
+  fs.writeFileSync(path.join(posts, 'links.md'), [
+    '---',
+    "title: 'Link safety'",
+    'pubDate: 2026-08-12',
+    "category: '..'",
+    'tags:',
+    "  - 'safe'",
+    "  - '.'",
+    '---',
+    '[unsafe](javascript&#58;alert(1))',
+    '<a href=vbscript:alert(2)>unsafe HTML</a>',
+    '<img src="data:text/html;base64,PHNjcmlwdD4=" alt="payload">',
+    '`[code](javascript:alert(3))`',
+    '```html',
+    '<a href="javascript:alert(4)">example</a>',
+    '```',
+  ].join('\n'));
+
+  const result = checkContent(root);
+  assert.ok(result.errors.some((error) => error.includes('category 无效')));
+  assert.ok(result.errors.some((error) => error.includes('无效标签')));
+  assert.equal(result.errors.filter((error) => error.includes('不安全的链接协议')).length, 2);
+  assert.equal(result.errors.filter((error) => error.includes('不安全的图片协议')).length, 1);
+  assert.ok(result.errors.some((error) => error.includes('javascript')));
+  assert.ok(result.errors.some((error) => error.includes('vbscript')));
+});

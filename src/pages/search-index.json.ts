@@ -1,6 +1,6 @@
 import type { APIRoute } from 'astro';
 import { getSortedPosts, postDescription, siteDateString } from '../utils/posts';
-import { markdownToPlainText } from '../utils/text';
+import { markdownToPlainText } from '../utils/text.mjs';
 import { postPath } from '../utils/urls';
 
 // 构建期生成搜索索引：顶栏搜索框客户端过滤用。
@@ -17,7 +17,7 @@ export const GET: APIRoute = async () => {
       tags: post.data.tags,
       category: post.data.category ?? null,
       date: siteDateString(post.data.pubDate),
-      body: markdownToPlainText(post.body ?? ''),
+      body: markdownToPlainText(post.body ?? '', { includeCode: true }),
     })),
   );
 };

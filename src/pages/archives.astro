@@ -23,7 +23,9 @@ const years = [...byYear.keys()].sort((a, b) => b - a);
   description="Browse every notebook entry in reverse chronological order."
 >
   <h1><span class="underline-rough">archives</span></h1>
-  <p class="muted count">bound by year · {posts.length} pages</p>
+  <p class="muted count">
+    bound by year · {posts.length} {posts.length === 1 ? 'page' : 'pages'}
+  </p>
 
   {
     posts.length === 0 && (

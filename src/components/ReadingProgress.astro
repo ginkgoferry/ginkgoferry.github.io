@@ -43,15 +43,19 @@
     if (!found || !fillEl) return;
     // 守卫后重新绑定：闭包里不继承外部的控制流窄化
     const fill = fillEl;
+    const article = document.querySelector<HTMLElement>('article');
+    if (!article) return;
+    const measuredArticle = article;
 
     let ticking = false;
 
     function update(): void {
       ticking = false;
-      const doc = document.documentElement;
-      const max = doc.scrollHeight - window.innerHeight;
-      // 太短的页面不值得画进度
-      const p = max > 40 ? (window.scrollY / max) * 100 : 0;
+      const start = measuredArticle.getBoundingClientRect().top + window.scrollY;
+      const distance = measuredArticle.offsetHeight - window.innerHeight;
+      // 只量文章本身，不把评论、相关推荐和页脚冒充阅读进度。
+      const raw = distance > 40 ? ((window.scrollY - start) / distance) * 100 : 0;
+      const p = Math.min(100, Math.max(0, raw));
       fill.style.width = p.toFixed(2) + '%';
     }
 
@@ -64,12 +68,15 @@
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', schedule);
     window.addEventListener('hashchange', schedule);
+    const resizeObserver = new ResizeObserver(schedule);
+    resizeObserver.observe(measuredArticle);
     update();
 
     progressTeardown = () => {
       window.removeEventListener('scroll', schedule);
       window.removeEventListener('resize', schedule);
       window.removeEventListener('hashchange', schedule);
+      resizeObserver.disconnect();
     };
   });
 </script>

@@ -3,20 +3,42 @@
 // 亮暗主题通用：底是深色幕布（像全屏看照片），不受 .prose 暗色压暗滤镜影响。
 // 拍立得里不写图名（alt 多是截图文件名，没用还难看），只留 n / N 计数。
 import Doodle from './Doodle.astro';
+
+interface Props {
+  lang?: string;
+}
+
+const { lang = 'en-US' } = Astro.props;
+const chinese = lang.toLowerCase().startsWith('zh');
+const labels = chinese
+  ? {
+      viewer: '图片查看器',
+      open: '放大查看图片',
+      close: '关闭图片',
+      previous: '上一张图片',
+      next: '下一张图片',
+    }
+  : {
+      viewer: 'image viewer',
+      open: 'open image viewer',
+      close: 'close image',
+      previous: 'previous image',
+      next: 'next image',
+    };
 ---
 
-<dialog id="lightbox" aria-label="image viewer">
+<dialog id="lightbox" aria-label={labels.viewer} data-open-label={labels.open}>
   <figure id="lightbox-frame" class="frame" tabindex="-1">
     <img id="lightbox-img" alt="" />
   </figure>
   <p id="lightbox-count" class="count"></p>
-  <button id="lightbox-close" type="button" class="lb-btn lb-close" aria-label="close image">
+  <button id="lightbox-close" type="button" class="lb-btn lb-close" aria-label={labels.close}>
     <Doodle name="close" />
   </button>
-  <button id="lightbox-prev" type="button" class="lb-btn lb-prev" aria-label="previous image">
+  <button id="lightbox-prev" type="button" class="lb-btn lb-prev" aria-label={labels.previous}>
     <Doodle name="arrow" class="prev-arrow" />
   </button>
-  <button id="lightbox-next" type="button" class="lb-btn lb-next" aria-label="next image">
+  <button id="lightbox-next" type="button" class="lb-btn lb-next" aria-label={labels.next}>
     <Doodle name="arrow" class="next-arrow" />
   </button>
 </dialog>
@@ -184,8 +206,8 @@ import Doodle from './Doodle.astro';
       current = ((i % images.length) + images.length) % images.length;
       const source = images[current];
       const view = ctx.view;
-      // 普通屏正在用 750w 变体时也直接用原图放大，不做二次下载
-      view.src = source.currentSrc || source.src;
+      // 以原始 src 为回退，同时沿用 srcset 让浏览器按放大视口选清晰版本。
+      view.src = source.src;
       if (source.getAttribute('srcset')) {
         view.setAttribute('srcset', source.getAttribute('srcset') || '');
       } else {
@@ -236,6 +258,7 @@ import Doodle from './Doodle.astro';
       if (!images.length) return;
 
       const single = images.length < 2;
+      const openLabel = dlg.dataset.openLabel || 'open image viewer';
       prev.hidden = single;
       next.hidden = single;
       countEl.hidden = single;
@@ -247,7 +270,7 @@ import Doodle from './Doodle.astro';
         const alt = el.getAttribute('alt') || '';
         el.setAttribute(
           'aria-label',
-          alt ? `放大查看图片：${alt}` : '放大查看图片',
+          alt ? `${openLabel}: ${alt}` : openLabel,
         );
       });
 

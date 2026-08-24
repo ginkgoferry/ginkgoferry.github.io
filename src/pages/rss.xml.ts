@@ -1,5 +1,5 @@
 import type { APIRoute } from 'astro';
-import { AUTHOR, LOCALE } from '../consts';
+import { AUTHOR } from '../consts';
 import { escapeXml, getFeedData } from '../utils/feed';
 
 export const prerender = true;
@@ -28,8 +28,7 @@ ${entry.categories.map((category) => `      <category>${escapeXml(category)}</ca
     <title>${escapeXml(feed.title)}</title>
     <link>${escapeXml(feed.siteUrl)}</link>
     <description>${escapeXml(feed.description)}</description>
-    <language>${escapeXml(feed.language ?? LOCALE)}</language>
-    <generator>Astro</generator>
+${feed.language ? `    <language>${escapeXml(feed.language)}</language>\n` : ''}    <generator>Astro</generator>
     <atom:link href="${escapeXml(new URL('/rss.xml', site).href)}" rel="self" type="application/rss+xml" />
     <lastBuildDate>${feed.updated.toUTCString()}</lastBuildDate>${items}
   </channel>

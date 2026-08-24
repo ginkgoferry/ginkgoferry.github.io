@@ -60,6 +60,8 @@ import Doodle from './Doodle.astro';
   }
 
   syncButton();
+  window.addEventListener('site:theme-change', syncButton);
+  document.addEventListener('astro:page-load', syncButton);
 
   button?.addEventListener('click', () => {
     const next =

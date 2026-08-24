@@ -8,6 +8,7 @@ import {
 } from '../consts';
 import '../styles/global.css';
 import { categoryPath } from '../utils/urls';
+import { openGraphLocale } from '../utils/language.mjs';
 
 interface Props {
   title: string;
@@ -16,6 +17,9 @@ interface Props {
   type?: 'website' | 'article';
   lang?: string;
   image?: string;
+  imageAlt?: string;
+  imageWidth?: number;
+  imageHeight?: number;
   publishedTime?: Date;
   modifiedTime?: Date;
   tags?: string[];
@@ -31,6 +35,9 @@ const {
   type = 'website',
   lang = LOCALE,
   image = '/og-card.png',
+  imageAlt,
+  imageWidth,
+  imageHeight,
   publishedTime,
   modifiedTime,
   tags = [],
@@ -44,9 +51,22 @@ const {
 const canonical = new URL(Astro.url.pathname, Astro.site);
 const fullTitle = Astro.url.pathname === '/' ? SITE_TITLE : `${title} · ${SITE_TITLE}`;
 const ogImage = new URL(image, Astro.site);
-const ogLocale = lang.replace('-', '_');
+const ogLocale = openGraphLocale(lang);
 // 默认分享卡只画站点名与手账文具，不假称图片里含有当前文章标题。
-const ogImageAlt = `${SITE_TITLE} sketchbook card with hand-drawn stationery`;
+const defaultOgImage = ogImage.pathname === '/og-card.png';
+const ogImageAlt = imageAlt ?? (defaultOgImage
+  ? `${SITE_TITLE} sketchbook card with hand-drawn stationery`
+  : `${title} preview image`);
+const ogImageWidth = imageWidth ?? (defaultOgImage ? 1200 : undefined);
+const ogImageHeight = imageHeight ?? (defaultOgImage ? 630 : undefined);
+const ogImageType = ({
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
+  '.avif': 'image/avif',
+} as Record<string, string>)[ogImage.pathname.match(/\.[^.\/]+$/)?.[0].toLowerCase() ?? ''];
 
 const articleSchema = type === 'article'
   ? {
@@ -135,9 +155,9 @@ const jsonLd = schema ? JSON.stringify(schema).replace(/</g, '\\u003c') : null;
 <meta property="og:url" content={canonical} />
 <meta property="og:image" content={ogImage} />
 <meta property="og:image:alt" content={ogImageAlt} />
-<meta property="og:image:type" content="image/png" />
-<meta property="og:image:width" content="1200" />
-<meta property="og:image:height" content="630" />
+{ogImageType && <meta property="og:image:type" content={ogImageType} />}
+{ogImageWidth && <meta property="og:image:width" content={String(ogImageWidth)} />}
+{ogImageHeight && <meta property="og:image:height" content={String(ogImageHeight)} />}
 <meta property="og:site_name" content={SITE_TITLE} />
 <meta property="og:locale" content={ogLocale} />
 {type === 'article' && publishedTime && (
@@ -162,26 +182,52 @@ const jsonLd = schema ? JSON.stringify(schema).replace(/</g, '\\u003c') : null;
 {
   GOATCOUNTER_ID && (
     <>
+      <script is:inline>
+        (function () {
+          if (window.__ginkgoferryGoatCounterReady) return;
+          window.__ginkgoferryGoatCounterReady = true;
+          var pending = [];
+          var previous = document.referrer;
+
+          function currentPage() {
+            var canonical = document.querySelector('link[rel="canonical"]');
+            var url;
+            try {
+              url = new URL(canonical && canonical.href ? canonical.href : location.href);
+            } catch (_) {
+              url = new URL(location.href);
+            }
+            var page = {
+              path: url.pathname + url.search,
+              title: document.title,
+              referrer: previous,
+            };
+            previous = url.href;
+            return page;
+          }
+
+          function flush() {
+            if (document.visibilityState && document.visibilityState !== 'visible') return;
+            if (!window.goatcounter || !window.goatcounter.count) return;
+            while (pending.length) window.goatcounter.count(pending.shift());
+          }
+
+          window.__ginkgoferryGoatCounterFlush = flush;
+          document.addEventListener('astro:page-load', function () {
+            pending.push(currentPage());
+            flush();
+          });
+          document.addEventListener('visibilitychange', flush);
+        })();
+      </script>
       <script
         is:inline
         data-goatcounter={`https://${GOATCOUNTER_ID}.goatcounter.com/count`}
+        data-goatcounter-settings='{"no_onload":true}'
+        onload="window.__ginkgoferryGoatCounterFlush && window.__ginkgoferryGoatCounterFlush()"
         async
         src="//gc.zgo.at/count.js"
       ></script>
-      <script is:inline>
-        // 视图切换不算整页加载，count.js 不会自己计数：导航后手动补一次。
-        // 首次加载 count.js 自己会算，跳过第一个 astro:page-load。
-        var gcSkippedFirst = false;
-        document.addEventListener('astro:page-load', function () {
-          if (!gcSkippedFirst) {
-            gcSkippedFirst = true;
-            return;
-          }
-          if (window.goatcounter && window.goatcounter.count) {
-            window.goatcounter.count();
-          }
-        });
-      </script>
     </>
   )
 }

@@ -1,6 +1,6 @@
 ---
 import type { RelatedPost } from '../utils/posts';
-import { postPath } from '../utils/urls';
+import { categoryPath, postPath } from '../utils/urls';
 
 interface Props {
   entries: RelatedPost[];
@@ -12,15 +12,17 @@ const { entries } = Astro.props;
 {
   entries.length > 0 && (
     <section class="related" aria-labelledby="related-title">
-      <h2 id="related-title">keep reading</h2>
-      <span class="squiggle"></span>
+      <h2 id="related-title" class="title-squiggle">keep reading</h2>
       <ul>
-        {entries.map(({ post, sharedTags }) => (
+        {entries.map(({ post, sharedTags, sameCategory }) => (
           <li>
             <a href={postPath(post.id)}>{post.data.title}</a>
-            {sharedTags.length > 0 && (
-              <span class="reason faint">#{sharedTags.join(' #')}</span>
-            )}
+            <span class="reason faint">
+              {sameCategory && post.data.category && (
+                <a href={categoryPath(post.data.category)}>§ {post.data.category}</a>
+              )}
+              {sharedTags.length > 0 && <span>#{sharedTags.join(' #')}</span>}
+            </span>
           </li>
         ))}
       </ul>
@@ -34,14 +36,9 @@ const { entries } = Astro.props;
   }
 
   h2 {
-    margin: 0;
+    margin: 0 0 1.2rem;
     font-size: 1.3rem;
-  }
-
-  .squiggle {
-    width: 6.5rem;
-    margin: 0.45rem 0 1.2rem;
-    color: var(--yellow);
+    --title-squiggle-color: var(--yellow);
   }
 
   ul {
@@ -69,6 +66,13 @@ const { entries } = Astro.props;
   }
 
   .reason {
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.25rem 0.65rem;
     font-size: 0.9rem;
+  }
+
+  .reason a {
+    color: inherit;
   }
 </style>

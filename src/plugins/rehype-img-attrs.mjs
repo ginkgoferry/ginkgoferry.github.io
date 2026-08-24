@@ -42,19 +42,28 @@ function localFile(src) {
 
 async function imageSize(entry) {
   if (!sharp) return null;
-  if (sizeCache.has(entry.file)) return sizeCache.get(entry.file);
+  let stat;
+  try {
+    stat = fs.statSync(entry.file);
+    if (!stat.isFile()) return null;
+  } catch {
+    sizeCache.delete(entry.file);
+    return null;
+  }
+  const cached = sizeCache.get(entry.file);
+  if (cached?.mtimeMs === stat.mtimeMs && cached?.bytes === stat.size) {
+    return cached.size;
+  }
   let size = null;
   try {
-    if (fs.existsSync(entry.file)) {
-      const meta = await sharp(entry.file).metadata();
-      if (meta.width && meta.height) {
-        size = { width: meta.width, height: meta.height };
-      }
+    const meta = await sharp(entry.file).metadata();
+    if (meta.width && meta.height) {
+      size = { width: meta.width, height: meta.height };
     }
   } catch {
     /* 读不出尺寸就算了 */
   }
-  sizeCache.set(entry.file, size);
+  sizeCache.set(entry.file, { mtimeMs: stat.mtimeMs, bytes: stat.size, size });
   return size;
 }
 
@@ -95,9 +104,10 @@ async function enhanceImg(node, index) {
   // 原图比变体宽得多、且变体确实存在，才值得给浏览器出选择题
   const variant = variantPath(entry.decoded, 750);
   if (!variant || size.width <= 900) return;
-  if (!fs.existsSync(path.join(PUBLIC_DIR, variant))) return;
+  const variantSize = await imageSize({ file: path.join(PUBLIC_DIR, variant) });
+  if (!variantSize || variantSize.width >= size.width) return;
 
-  props.srcSet = `${toUrl(variant)} 750w, ${toUrl(entry.decoded)} ${size.width}w`;
+  props.srcSet = `${toUrl(variant)} ${variantSize.width}w, ${toUrl(entry.decoded)} ${size.width}w`;
   props.sizes = [
     '(max-width: 899px) calc(100vw - 2.5rem)',
     '(max-width: 1199px) calc(100vw - 19.375rem)',

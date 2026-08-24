@@ -3,6 +3,9 @@ import { createMarkdownProcessor } from '@astrojs/markdown-remark';
 import { AUTHOR, SITE_CREATED_DATE, SITE_DESCRIPTION, SITE_TITLE } from '../consts';
 import { getSortedPosts, postDescription } from './posts';
 import { postPath } from './urls';
+import { absolutizeFeedHtml } from './feed-html.mjs';
+
+export { absolutizeFeedHtml } from './feed-html.mjs';
 
 export interface FeedEntry {
   title: string;
@@ -58,15 +61,8 @@ async function postContentHtml(
   if (!post.body) return undefined;
   try {
     const { code } = await (await getFeedProcessor()).render(post.body);
-    // 根路径、相对路径和 #锚点都按文章 URL 解析；外链协议会由 URL 原样保留。
-    return code.replace(/\b(src|href)="([^"]+)"/g, (whole, attr, value) => {
-      if (/^(?:data|javascript):/i.test(value)) return whole;
-      try {
-        return `${attr}="${new URL(value, postUrl).href}"`;
-      } catch {
-        return whole;
-      }
-    });
+    // 根路径、相对路径和 #锚点都按文章 URL 解析；可执行协议会被移除。
+    return absolutizeFeedHtml(code, postUrl);
   } catch {
     // 单篇渲染失败不该拖垮整条 Feed，退回纯摘要
     return undefined;

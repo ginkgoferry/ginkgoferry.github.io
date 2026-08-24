@@ -2,7 +2,7 @@
 export function normalizeSearchText(value) {
   return String(value ?? '')
     .normalize('NFKC')
-    .toLocaleLowerCase()
+    .toLowerCase()
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -98,13 +98,81 @@ export function searchEntries(entries, rawQuery) {
 
 export function snippetParts(post, term) {
   if (!term) return null;
-  const at = post.normalizedBody.indexOf(term);
+  const mapped = normalizedBodyMap(post);
+  const at = mapped.text.indexOf(term);
   if (at < 0) return null;
-  const start = Math.max(0, at - 18);
-  const end = Math.min(post.body.length, at + term.length + 52);
+  const matchStart = mapped.starts[at];
+  const matchEnd = mapped.ends[at + term.length - 1];
+  if (matchStart === undefined || matchEnd === undefined) return null;
+  const before = Array.from(post.body.slice(0, matchStart));
+  const after = Array.from(post.body.slice(matchEnd));
+  const prefix = before.slice(-18).join('');
+  const suffix = after.slice(0, 52).join('');
   return [
-    `${start > 0 ? '…' : ''}${post.body.slice(start, at)}`,
-    post.body.slice(at, at + term.length),
-    `${post.body.slice(at + term.length, end)}${end < post.body.length ? '…' : ''}`,
+    `${before.length > 18 ? '…' : ''}${prefix}`,
+    post.body.slice(matchStart, matchEnd),
+    `${suffix}${after.length > 52 ? '…' : ''}`,
   ];
+}
+
+const bodyMapCache = new WeakMap();
+const segmenter = typeof Intl.Segmenter === 'function'
+  ? new Intl.Segmenter(undefined, { granularity: 'grapheme' })
+  : null;
+
+/**
+ * NFKC can expand one visible character into several search characters (for
+ * example “ﬃ” → “ffi”). Keep a map back to the original UTF-16 offsets so the
+ * highlighted snippet never slices the wrong text.
+ */
+function normalizedBodyMap(post) {
+  const cached = bodyMapCache.get(post);
+  if (cached) return cached;
+
+  const source = String(post.body ?? '');
+  let segments;
+  if (segmenter) {
+    segments = Array.from(segmenter.segment(source), ({ segment, index }) => ({
+      segment,
+      start: index,
+      end: index + segment.length,
+    }));
+  } else {
+    let offset = 0;
+    segments = Array.from(source, (segment) => {
+      const start = offset;
+      offset += segment.length;
+      return { segment, start, end: offset };
+    });
+  }
+
+  let text = '';
+  const starts = [];
+  const ends = [];
+  let pendingSpace = null;
+  for (const { segment, start, end } of segments) {
+    const normalized = segment.normalize('NFKC').toLowerCase();
+    for (const character of normalized) {
+      if (/\s/u.test(character)) {
+        pendingSpace ??= { start, end };
+        pendingSpace.end = end;
+        continue;
+      }
+      if (pendingSpace && text) {
+        text += ' ';
+        starts.push(pendingSpace.start);
+        ends.push(pendingSpace.end);
+      }
+      pendingSpace = null;
+      text += character;
+      for (let i = 0; i < character.length; i += 1) {
+        starts.push(start);
+        ends.push(end);
+      }
+    }
+  }
+
+  const result = { text, starts, ends };
+  bodyMapCache.set(post, result);
+  return result;
 }

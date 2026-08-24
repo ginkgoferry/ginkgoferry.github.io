@@ -30,18 +30,9 @@ jobs:
 
       - run: npm ci
 
-      - run: npm test
-
-      # 检查文章日期、标题、图片引用和 slug。
-      - run: npm run check:content
-
-      # 类型检查先于构建：推了类型错误的代码会在这里红掉，而不是等本地发现
-      - run: npm run check
-
-      - run: npm run build
-
-      # 检查生成后的元数据、结构化数据、链接、资源、站点地图与双 Feed。
-      - run: npm run check:dist
+      # 与本地使用同一条发布门禁：类型、源码内容、单测、构建产物、链接、
+      # 搜索、结构化数据、站点地图与双 Feed 全部通过才允许部署。
+      - run: npm run verify
 
       - uses: actions/upload-pages-artifact@v3
         with:

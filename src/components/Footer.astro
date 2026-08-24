@@ -1,6 +1,6 @@
 ---
 import Doodle from './Doodle.astro';
-import { AUTHOR, GOATCOUNTER_ID } from '../consts';
+import { AUTHOR, GOATCOUNTER_ID, SITE_TIME_ZONE } from '../consts';
 import { siteDateString } from '../utils/posts';
 
 const year = siteDateString(new Date()).slice(0, 4);
@@ -8,7 +8,7 @@ const year = siteDateString(new Date()).slice(0, 4);
 
 <footer class="footer" transition:persist="footer">
   <span class="squiggle"></span>
-  <p>© {year} {AUTHOR}. Some rights reserved.</p>
+  <p>© <span data-current-year data-time-zone={SITE_TIME_ZONE}>{year}</span> {AUTHOR}. Some rights reserved.</p>
   {
     GOATCOUNTER_ID && (
       <p class="gc faint">
@@ -24,6 +24,22 @@ const year = siteDateString(new Date()).slice(0, 4);
     )
   }
 </footer>
+
+<script>
+  function updateCurrentYear(): void {
+    const element = document.querySelector<HTMLElement>('[data-current-year]');
+    const timeZone = element?.dataset.timeZone;
+    if (!element || !timeZone) return;
+    element.textContent = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      year: 'numeric',
+    }).format(new Date());
+  }
+
+  updateCurrentYear();
+  document.addEventListener('astro:page-load', updateCurrentYear);
+  window.setInterval(updateCurrentYear, 60 * 60 * 1000);
+</script>
 
 {
   GOATCOUNTER_ID && (

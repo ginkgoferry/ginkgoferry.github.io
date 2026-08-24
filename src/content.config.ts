@@ -1,14 +1,18 @@
 import { defineCollection } from 'astro:content';
 import { glob } from 'astro/loaders';
 import { z } from 'astro/zod';
+import { canonicalLanguageTag } from './utils/language.mjs';
 
 const taxonomyName = z
   .string()
   .trim()
   .min(1, '分类或标签不能为空')
   .max(80, '分类或标签不能超过 80 个字符')
-  .refine((value) => !/[\/\\\u0000-\u001f]/u.test(value), {
+  .refine((value) => !/[\/\\\u0000-\u001f\u007f-\u009f]/u.test(value), {
     message: '分类或标签不能包含斜杠或控制字符',
+  })
+  .refine((value) => value !== '.' && value !== '..', {
+    message: '分类或标签不能使用相对路径名称',
   })
   .transform((value) => value.normalize('NFC'));
 
@@ -19,7 +23,7 @@ const tags = z
   .superRefine((values, ctx) => {
     const seen = new Set<string>();
     values.forEach((value, index) => {
-      const key = value.toLocaleLowerCase();
+      const key = value.toLowerCase();
       if (seen.has(key)) {
         ctx.addIssue({
           code: 'custom',
@@ -42,7 +46,10 @@ const posts = defineCollection({
       lang: z
         .string()
         .trim()
-        .regex(/^[A-Za-z]{2,3}(?:-[A-Za-z0-9]{2,8})*$/, 'lang 应为 BCP 47 语言标签')
+        .refine((value) => canonicalLanguageTag(value) !== null, {
+          message: 'lang 应为浏览器支持的 BCP 47 语言标签',
+        })
+        .transform((value) => canonicalLanguageTag(value)!)
         .default('zh-CN'),
       pubDate: z.coerce.date(),
       updatedDate: z.coerce.date().optional(),

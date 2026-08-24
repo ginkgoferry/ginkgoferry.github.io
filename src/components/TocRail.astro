@@ -12,8 +12,7 @@ const items = headings.filter((h) => h.depth === 2 || h.depth === 3);
 {
   items.length > 0 && (
     <section aria-labelledby="toc-title">
-      <h2 id="toc-title" class="rail-title">on this page</h2>
-      <span class="squiggle"></span>
+      <h2 id="toc-title" class="rail-title title-squiggle">on this page</h2>
       <ol class="toc" data-toc-scroll>
         {
           items.map((h) => (

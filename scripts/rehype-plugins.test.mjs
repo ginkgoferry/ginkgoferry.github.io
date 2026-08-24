@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import { rehypeHeadingLinks } from '../src/plugins/rehype-heading-links.mjs';
+import { rehypeImgAttrs } from '../src/plugins/rehype-img-attrs.mjs';
 import { rehypePreWrap } from '../src/plugins/rehype-pre-wrap.mjs';
 import { rehypeTableWrap } from '../src/plugins/rehype-table-wrap.mjs';
 
@@ -23,6 +24,61 @@ test('heading links keep deterministic ids without polluting accessible names', 
     ariaHidden: 'true',
     tabIndex: -1,
   });
+});
+
+test('heading slugs follow inline text order and reserve explicit ids', () => {
+  const tree = {
+    type: 'root',
+    children: [
+      {
+        type: 'element',
+        tagName: 'h2',
+        properties: { id: 'important-note' },
+        children: [
+          { type: 'element', tagName: 'em', properties: {}, children: [{ type: 'text', value: 'Custom' }] },
+          { type: 'text', value: ' label' },
+        ],
+      },
+      {
+        type: 'element',
+        tagName: 'h2',
+        properties: {},
+        children: [
+          { type: 'element', tagName: 'strong', properties: {}, children: [{ type: 'text', value: 'Important' }] },
+          { type: 'text', value: ' note' },
+        ],
+      },
+    ],
+  };
+
+  rehypeHeadingLinks()(tree);
+  assert.equal(tree.children[0].properties.id, 'important-note');
+  assert.equal(tree.children[1].properties.id, 'important-note-1');
+  assert.equal(tree.children[1].children.at(-1).properties.href, '#important-note-1');
+});
+
+test('image plugin reads real dimensions and responsive variant widths', async () => {
+  const tree = {
+    type: 'root',
+    children: [
+      {
+        type: 'element',
+        tagName: 'img',
+        properties: { src: '/images/pv-管程/img-01.webp', alt: 'example' },
+        children: [],
+      },
+    ],
+  };
+
+  await rehypeImgAttrs()(tree);
+  const properties = tree.children[0].properties;
+  assert.equal(properties.loading, 'eager');
+  assert.equal(properties.fetchPriority, 'high');
+  assert.equal(properties.decoding, 'async');
+  assert.equal(properties.width, 1404);
+  assert.equal(properties.height, 692);
+  assert.match(properties.srcSet, /img-01@750w\.webp 750w/);
+  assert.match(properties.srcSet, /img-01\.webp 1404w/);
 });
 
 test('table and code plugins add the expected interaction wrappers', () => {

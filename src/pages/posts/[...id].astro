@@ -47,7 +47,7 @@ const related = relatedPosts(await getSortedPosts(), post);
   readingMinutes={minutes}
 >
   <ReadingProgress />
-  <Lightbox />
+  <Lightbox lang={post.data.lang} />
   <article>
     <header>
       <h1><span class="underline-rough">{post.data.title}</span></h1>
@@ -68,7 +68,7 @@ const related = relatedPosts(await getSortedPosts(), post);
               id="gc-views"
               hidden
               data-code={GOATCOUNTER_ID}
-              data-path={Astro.url.pathname.replace(/\/$/, '')}
+              data-path={Astro.url.pathname}
             ></span>
           )
         }
@@ -144,7 +144,7 @@ const related = relatedPosts(await getSortedPosts(), post);
               ".json",
           )
             .then((r) => (r.ok ? r.json() : Promise.reject(new Error("gc"))))
-            .then((d: { count: number }) => {
+            .then((d: { count: string }) => {
               el.hidden = false;
               el.textContent = d.count + " views";
             })

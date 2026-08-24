@@ -42,3 +42,21 @@ test('search uses AND semantics for multiple terms and returns useful snippets',
   const bodyHit = searchEntries(entries, '生产者')[0];
   assert.deepEqual(snippetParts(bodyHit.post, bodyHit.bodyTerm)?.[1], '生产者');
 });
+
+test('snippet ranges map Unicode compatibility expansions to original text', () => {
+  const [entry] = prepareSearchEntries([{
+    id: 'ligature',
+    url: '/posts/ligature/',
+    title: 'Typography',
+    description: '',
+    tags: [],
+    category: null,
+    date: '2026-08-13',
+    body: 'Prefix ﬃ suffix',
+  }]);
+  const hit = searchEntries([entry], 'ffi')[0];
+  assert.ok(hit);
+  const parts = snippetParts(hit.post, hit.bodyTerm);
+  assert.equal(parts?.[1], 'ﬃ');
+  assert.equal(parts?.join(''), 'Prefix ﬃ suffix');
+});

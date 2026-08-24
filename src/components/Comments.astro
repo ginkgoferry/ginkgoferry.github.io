@@ -1,12 +1,13 @@
 ---
 import { GISCUS } from '../consts';
+import { giscusLanguage } from '../utils/language.mjs';
 
 interface Props {
   lang?: string;
 }
 
 const { lang = 'zh-CN' } = Astro.props;
-const giscusLang = lang.toLocaleLowerCase().startsWith('zh') ? 'zh-CN' : 'en';
+const giscusLang = giscusLanguage(lang);
 
 // repo 留空 = 关闭评论，整个组件不渲染任何东西
 const enabled = Boolean(GISCUS.repo);
@@ -19,8 +20,7 @@ const themeDark = new URL('giscus-dark.css', Astro.site).href;
 {
   enabled && (
     <section class="comments">
-      <h2>comments</h2>
-      <span class="squiggle"></span>
+      <h2 class="title-squiggle">comments</h2>
       <div
         class="giscus"
         data-repo={GISCUS.repo}
@@ -100,11 +100,7 @@ const themeDark = new URL('giscus-dark.css', Astro.site).href;
 
   h2 {
     font-size: 1.3rem;
-    margin: 0;
-  }
-
-  .squiggle {
-    color: var(--line-strong);
-    margin: 0.5rem 0 1.5rem;
+    margin: 0 0 1.5rem;
+    --title-squiggle-offset: 0.5rem;
   }
 </style>

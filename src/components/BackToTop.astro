@@ -80,6 +80,7 @@ import Doodle from './Doodle.astro';
     }
 
     window.addEventListener('scroll', schedule, { passive: true });
+    document.addEventListener('astro:page-load', update);
     update();
 
     btn.addEventListener('click', () => {
