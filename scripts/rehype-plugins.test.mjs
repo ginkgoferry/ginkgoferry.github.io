@@ -17,6 +17,12 @@ test('heading links keep deterministic ids without polluting accessible names', 
 
   assert.equal(tree.children[0].properties.id, '同名');
   assert.equal(tree.children[1].properties.id, '同名-1');
+  assert.deepEqual(tree.children[0].children[0], {
+    type: 'element',
+    tagName: 'span',
+    properties: { className: ['heading-label'] },
+    children: [{ type: 'text', value: '同名' }],
+  });
   const anchor = tree.children[0].children[1];
   assert.deepEqual(anchor.properties, {
     className: ['heading-anchor'],

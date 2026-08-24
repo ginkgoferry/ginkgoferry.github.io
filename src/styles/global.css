@@ -785,13 +785,19 @@ h4 {
 
 .prose h2 {
   margin-top: 2.4em;
-  position: relative;
+  display: flex;
+  align-items: flex-start;
   inline-size: fit-content;
   max-inline-size: 100%;
+}
+
+.prose h2 > .heading-label {
+  position: relative;
+  min-inline-size: 0;
   padding-bottom: 0.45em;
 }
 
-.prose h2::after {
+.prose h2 > .heading-label::after {
   content: '';
   position: absolute;
   left: 0;
@@ -807,11 +813,9 @@ h4 {
   mask-size: 24px 6px;
 }
 
-/* 锚点脱离标题宽度计算：波浪线只跟随可见标题文字。 */
+/* 锚点参与标题最大宽度计算：极窄屏也不会被推出版心。 */
 .prose h2 > .heading-anchor {
-  position: absolute;
-  top: 0;
-  left: 100%;
+  flex: none;
 }
 
 .prose h3 {

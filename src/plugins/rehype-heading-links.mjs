@@ -61,6 +61,14 @@ function walk(node, slugger, usedIds) {
 
       if (ANCHOR_LEVELS.has(child.tagName)) {
         const id = String(child.properties.id);
+        if (child.tagName === 'h2') {
+          child.children = [{
+            type: 'element',
+            tagName: 'span',
+            properties: { className: ['heading-label'] },
+            children: child.children,
+          }];
+        }
         child.children.push({
           type: 'element',
           tagName: 'a',
