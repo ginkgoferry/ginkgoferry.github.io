@@ -1,3 +1,15 @@
+import rehypeRaw from 'rehype-raw';
+import rehypeSanitize, { defaultSchema } from 'rehype-sanitize';
+
+// Astro 的 Markdown 处理器会在用户插件之后再跑一次 rehype-raw。
+// 因此 Feed 这里先主动解析 raw HTML，再立即套 GitHub 风格白名单；
+// 后续流水线接触到的只会是已经净化过的 HAST 元素。
+/** @type {any[]} */
+export const feedRehypePlugins = [
+  rehypeRaw,
+  [rehypeSanitize, defaultSchema],
+];
+
 function decodeAttribute(value) {
   return value
     .replace(/&#(x[\da-f]+|\d+);/gi, (_whole, encoded) => {

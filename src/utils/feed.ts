@@ -3,7 +3,7 @@ import { createMarkdownProcessor } from '@astrojs/markdown-remark';
 import { AUTHOR, SITE_CREATED_DATE, SITE_DESCRIPTION, SITE_TITLE } from '../consts';
 import { getSortedPosts, postDescription } from './posts';
 import { postPath } from './urls';
-import { absolutizeFeedHtml } from './feed-html.mjs';
+import { absolutizeFeedHtml, feedRehypePlugins } from './feed-html.mjs';
 
 export { absolutizeFeedHtml } from './feed-html.mjs';
 
@@ -50,7 +50,10 @@ let feedProcessor: Promise<Awaited<ReturnType<typeof createMarkdownProcessor>>> 
   null;
 
 function getFeedProcessor() {
-  feedProcessor ??= createMarkdownProcessor({ syntaxHighlight: false });
+  feedProcessor ??= createMarkdownProcessor({
+    syntaxHighlight: false,
+    rehypePlugins: feedRehypePlugins,
+  });
   return feedProcessor;
 }
 
