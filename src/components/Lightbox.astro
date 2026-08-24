@@ -27,11 +27,22 @@ const labels = chinese
     };
 ---
 
-<dialog id="lightbox" aria-label={labels.viewer} data-open-label={labels.open}>
-  <figure id="lightbox-frame" class="frame" tabindex="-1">
+<dialog
+  id="lightbox"
+  aria-label={labels.viewer}
+  data-open-label={labels.open}
+  data-language={chinese ? 'zh' : 'en'}
+>
+  <figure
+    id="lightbox-frame"
+    class="frame"
+    tabindex="-1"
+    aria-describedby="lightbox-status"
+  >
     <img id="lightbox-img" alt="" />
   </figure>
   <p id="lightbox-count" class="count"></p>
+  <p id="lightbox-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
   <button id="lightbox-close" type="button" class="lb-btn lb-close" aria-label={labels.close}>
     <Doodle name="close" />
   </button>
@@ -189,6 +200,7 @@ const labels = chinese
       stage: HTMLElement;
       view: HTMLImageElement;
       count: HTMLElement;
+      status: HTMLElement;
       prevBtn: HTMLButtonElement;
       nextBtn: HTMLButtonElement;
       closeButton: HTMLButtonElement;
@@ -215,6 +227,10 @@ const labels = chinese
       }
       view.alt = source.alt || '';
       if (!ctx.single) ctx.count.textContent = current + 1 + ' / ' + images.length;
+      const alt = source.alt.trim();
+      ctx.status.textContent = ctx.dialog.dataset.language === 'zh'
+        ? `第 ${current + 1} 张，共 ${images.length} 张${alt ? `：${alt}` : ''}`
+        : `Image ${current + 1} of ${images.length}${alt ? `: ${alt}` : ''}`;
     }
 
     function open(i: number, el: HTMLElement | null): void {
@@ -240,6 +256,7 @@ const labels = chinese
         'lightbox-img',
       ) as HTMLImageElement | null;
       const countEl = document.getElementById('lightbox-count');
+      const statusEl = document.getElementById('lightbox-status');
       const prev = document.getElementById(
         'lightbox-prev',
       ) as HTMLButtonElement | null;
@@ -249,7 +266,7 @@ const labels = chinese
       const closeBtn = document.getElementById(
         'lightbox-close',
       ) as HTMLButtonElement | null;
-      if (!dlg || !frame || !img || !countEl || !prev || !next || !closeBtn)
+      if (!dlg || !frame || !img || !countEl || !statusEl || !prev || !next || !closeBtn)
         return;
 
       const images = Array.from(
@@ -279,6 +296,7 @@ const labels = chinese
         stage: frame,
         view: img,
         count: countEl,
+        status: statusEl,
         prevBtn: prev,
         nextBtn: next,
         closeButton: closeBtn,
