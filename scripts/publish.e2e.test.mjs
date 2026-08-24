@@ -42,6 +42,51 @@ test('publish --no-draft turns an existing draft into a published post', (t) => 
   assert.doesNotMatch(published, /^draft: true$/m);
 });
 
+test('force overwrite preserves target metadata when the source has no frontmatter', (t) => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'blog-publish-preserve-'));
+  t.after(() => fs.rmSync(root, { recursive: true, force: true }));
+
+  const postsDir = path.join(root, 'src/content/posts');
+  const source = path.join(root, 'updated-note.md');
+  fs.mkdirSync(postsDir, { recursive: true });
+  fs.writeFileSync(path.join(postsDir, 'existing.md'), [
+    '---',
+    'title: Existing title',
+    'description: Existing article description.',
+    'pubDate: 2026-08-11',
+    'category: operating-systems',
+    'tags: [concurrency, synchronization]',
+    'draft: true',
+    'custom:',
+    '  source: notebook',
+    '---',
+    '',
+    'Old body.',
+  ].join('\n'));
+  fs.writeFileSync(source, '# Replacement heading\n\nUpdated body.');
+
+  execFileSync(
+    process.execPath,
+    [script, source, '--slug', 'existing', '--force', '--no-draft'],
+    {
+      env: { ...process.env, BLOG_PUBLISH_ROOT: root },
+      stdio: 'pipe',
+    },
+  );
+
+  const published = fs.readFileSync(path.join(postsDir, 'existing.md'), 'utf8');
+  assert.match(published, /^title: Existing title$/m);
+  assert.match(published, /^description: Existing article description\.$/m);
+  assert.match(published, /^pubDate: 2026-08-11$/m);
+  assert.match(published, /^category: operating-systems$/m);
+  assert.match(published, /^tags: \[\s*concurrency, synchronization\s*\]$/m);
+  assert.match(published, /^custom:\n  source: notebook$/m);
+  assert.match(published, /^draft: false$/m);
+  assert.match(published, /^updatedDate: \d{4}-\d{2}-\d{2}$/m);
+  assert.match(published, /Updated body\./);
+  assert.doesNotMatch(published, /Replacement heading/);
+});
+
 test('publish ignores code examples and migrates same-line images in source order', (t) => {
   const root = fs.mkdtempSync(path.join(os.tmpdir(), 'blog-publish-images-'));
   t.after(() => fs.rmSync(root, { recursive: true, force: true }));

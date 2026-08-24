@@ -149,23 +149,6 @@ for (const file of files) {
   }
 
   const base = path.basename(abs, path.extname(abs));
-
-  // 标题：--title > 现有 frontmatter > 首个一级标题 > 文件名
-  const fmTitle = typeof existingData.title === 'string' ? existingData.title.trim() : '';
-  let title = opts.title || fmTitle;
-  const h1 = firstMarkdownH1(src);
-  if (!title && h1) {
-    title = h1.title;
-  }
-  if (!title) title = base.normalize('NFC').trim();
-  if (!title || title.length > 120) {
-    console.error(`❌ 标题应为 1–120 个字符：${title || '（空）'}`);
-    failed = true;
-    continue;
-  }
-  // 页面会渲染 frontmatter 标题；正文里的 H1 会破坏标题层级，统一移除。
-  if (h1) src = src.slice(0, h1.start) + src.slice(h1.end);
-
   const slug = opts.slug ?? slugify(base);
   const postsDir = path.join(ROOT, 'src/content/posts');
   const postPath = path.resolve(postsDir, `${slug}.md`);
@@ -181,10 +164,48 @@ for (const file of files) {
     continue;
   }
 
+  // 覆盖时以目标文章的元数据为基线：拖入的新笔记即使没有 frontmatter，
+  // 也不能悄悄清空原发布日期、分类、标签或自定义字段。
+  let targetFm = '';
+  let targetData = {};
+  if (overwriting) {
+    const targetSource = fs.readFileSync(postPath, 'utf8').replace(/^\uFEFF/, '');
+    const targetMatch = targetSource.match(
+      /^---[ \t]*\r?\n[\s\S]*?\r?\n(?:---|\.\.\.)[ \t]*(?:\r?\n)?/,
+    );
+    if (targetMatch) {
+      targetFm = targetMatch[0];
+      try {
+        targetData = parseFrontmatter(targetFm);
+      } catch (error) {
+        console.error(`❌ 目标文章 ${path.relative(ROOT, postPath)} 的 ${error.message}`);
+        failed = true;
+        continue;
+      }
+    }
+  }
+  const preservedData = { ...targetData, ...existingData };
+
+  // 标题：--title > 源/目标 frontmatter > 首个一级标题 > 文件名
+  const fmTitle = typeof preservedData.title === 'string' ? preservedData.title.trim() : '';
+  let title = opts.title || fmTitle;
+  const h1 = firstMarkdownH1(src);
+  if (!title && h1) {
+    title = h1.title;
+  }
+  if (!title) title = base.normalize('NFC').trim();
+  if (!title || title.length > 120) {
+    console.error(`❌ 标题应为 1–120 个字符：${title || '（空）'}`);
+    failed = true;
+    continue;
+  }
+  // 页面会渲染 frontmatter 标题；正文里的 H1 会破坏标题层级，统一移除。
+  if (h1) src = src.slice(0, h1.start) + src.slice(h1.end);
+
   // 在任何图片复制之前先确定并验证日期，避免元数据错误留下孤立资源。
   const today = localDateString();
-  const existingPubDate = typeof existingData.pubDate === 'string'
-    ? existingData.pubDate
+  const existingPubDate = typeof preservedData.pubDate === 'string'
+    ? preservedData.pubDate
     : '';
   const pubDate = (opts.date ?? existingPubDate) || today;
   if (!validCalendarDate(pubDate)) {
@@ -196,8 +217,14 @@ for (const file of files) {
   let fm;
   let finalData;
   try {
-    if (existingFm) {
-      const updates = {};
+    const baseFm = existingFm || targetFm;
+    if (baseFm) {
+      // 源 frontmatter 优先；源中没写的字段从目标文章补回。
+      const updates = existingFm
+        ? Object.fromEntries(
+            Object.entries(targetData).filter(([key]) => !(key in existingData)),
+          )
+        : {};
       if (provided.has('title') || !fmTitle) updates.title = title;
       if (provided.has('description')) updates.description = opts.description;
       if (provided.has('lang')) updates.lang = opts.lang;
@@ -206,8 +233,8 @@ for (const file of files) {
       if (provided.has('tags')) updates.tags = opts.tags;
       if (provided.has('draft')) updates.draft = opts.draft;
       if (overwriting) updates.updatedDate = today >= pubDate ? today : null;
-      fm = updateFrontmatter(existingFm, updates);
-      finalData = { ...existingData, ...updates };
+      fm = updateFrontmatter(baseFm, updates);
+      finalData = { ...preservedData, ...updates };
       for (const [key, value] of Object.entries(finalData)) {
         if (value === null) delete finalData[key];
       }
