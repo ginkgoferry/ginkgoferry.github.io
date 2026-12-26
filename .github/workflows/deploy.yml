@@ -28,6 +28,9 @@ jobs:
           node-version: 22
           cache: npm
 
+      - name: Install CJK Kaiti font for OG share cards
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-arphic-ukai
+
       - run: npm ci
 
       # 与本地使用同一条发布门禁：类型、源码内容、单测、构建产物、链接、

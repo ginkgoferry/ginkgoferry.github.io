@@ -22,3 +22,11 @@ export function categoryPath(category: string): string {
 export function tagPath(tag: string): string {
   return `/tags/${encodedSegment(tag, '标签')}/`;
 }
+
+export function ogImagePath(id: string): string {
+  const encoded = id
+    .split('/')
+    .map((segment) => encodedSegment(segment, '文章 ID'))
+    .join('/');
+  return `/og/${encoded}.png`;
+}

@@ -6,12 +6,13 @@ import TocRail from '../../components/TocRail.astro';
 import TocFab from '../../components/TocFab.astro';
 import Comments from '../../components/Comments.astro';
 import Lightbox from '../../components/Lightbox.astro';
+import MermaidRenderer from '../../components/MermaidRenderer.astro';
 import ReadingProgress from '../../components/ReadingProgress.astro';
 import RelatedPosts from '../../components/RelatedPosts.astro';
 import ArticleActions from '../../components/ArticleActions.astro';
 import { GOATCOUNTER_ID } from '../../consts';
 import { getSortedPosts, postDescription, readingTime, relatedPosts, wordCount, formatCount } from '../../utils/posts';
-import { categoryPath, postPath, tagPath } from '../../utils/urls';
+import { categoryPath, ogImagePath, postPath, tagPath } from '../../utils/urls';
 
 export async function getStaticPaths() {
   const posts = await getSortedPosts();
@@ -39,6 +40,10 @@ const related = relatedPosts(await getSortedPosts(), post);
   description={description}
   type="article"
   lang={post.data.lang}
+  image={ogImagePath(post.id)}
+  imageAlt={`${post.data.title} — ${post.data.category ?? 'notebook'} share card`}
+  imageWidth={1200}
+  imageHeight={630}
   publishedTime={post.data.pubDate}
   modifiedTime={post.data.updatedDate}
   tags={post.data.tags}
@@ -48,6 +53,7 @@ const related = relatedPosts(await getSortedPosts(), post);
 >
   <ReadingProgress />
   <Lightbox lang={post.data.lang} />
+  <MermaidRenderer />
   <article>
     <header>
       <h1><span class="underline-rough">{post.data.title}</span></h1>
@@ -183,10 +189,10 @@ const related = relatedPosts(await getSortedPosts(), post);
   })();
 </script>
 
-<TocFab headings={headings} />
+<TocFab headings={headings} maxDepth={post.data.tocDepth} />
 
 <Fragment slot="rail">
-  <TocRail headings={headings} />
+  <TocRail headings={headings} maxDepth={post.data.tocDepth} />
 </Fragment>
 </BaseLayout>
 

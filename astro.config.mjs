@@ -3,6 +3,9 @@ import { defineConfig } from 'astro/config';
 import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
 import { unified } from '@astrojs/markdown-remark';
+import remarkMath from 'remark-math';
+import rehypeKatex from 'rehype-katex';
+import { rehypeCallout } from './src/plugins/rehype-callout.mjs';
 import { rehypeTableWrap } from './src/plugins/rehype-table-wrap.mjs';
 import { rehypeImgAttrs } from './src/plugins/rehype-img-attrs.mjs';
 import { rehypePreWrap } from './src/plugins/rehype-pre-wrap.mjs';
@@ -20,7 +23,10 @@ export default defineConfig({
   },
   markdown: {
     processor: unified({
+      remarkPlugins: [remarkMath],
       rehypePlugins: [
+        rehypeKatex,
+        rehypeCallout,
         rehypeTableWrap,
         rehypeImgAttrs,
         rehypePreWrap,

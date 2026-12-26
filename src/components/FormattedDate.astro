@@ -4,18 +4,21 @@ import { siteDateString } from '../utils/posts';
 
 interface Props {
   date: Date;
-  /** 列表里用紧凑格式，正文里用完整格式 */
+  /** 列表里用紧凑 ISO 格式（与顶栏一致），正文里用完整格式 */
   compact?: boolean;
 }
 
 const { date, compact = false } = Astro.props;
+const iso = siteDateString(date);
 
-const formatted = date.toLocaleDateString(LOCALE, {
-  timeZone: SITE_TIME_ZONE,
-  year: 'numeric',
-  month: compact ? 'numeric' : 'long',
-  day: 'numeric',
-});
+const formatted = compact
+  ? iso
+  : date.toLocaleDateString(LOCALE, {
+      timeZone: SITE_TIME_ZONE,
+      year: 'numeric',
+      month: 'long',
+      day: 'numeric',
+    });
 ---
 
-<time datetime={siteDateString(date)}>{formatted}</time>
+<time datetime={iso}>{formatted}</time>

@@ -215,6 +215,9 @@ export function checkContent(root) {
     if (data.draft !== undefined && typeof data.draft !== 'boolean') {
       errors.push(`${relative} 的 draft 必须是布尔值`);
     }
+    if (data.tocDepth !== undefined && data.tocDepth !== 2 && data.tocDepth !== 3) {
+      errors.push(`${relative} 的 tocDepth 只能为 2 或 3`);
+    }
 
     for (const destination of linkDestinations(source)) {
       const protocol = unsafeProtocol(destination, 'link');

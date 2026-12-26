@@ -18,3 +18,5 @@ pnpm-debug.log*
 .idea/
 # 本地故障排查备忘，不上传
 TROUBLESHOOTING.md
+# 设计参考图，不上传
+vibe_images/

@@ -43,7 +43,8 @@ npm run publish -- ~/Notes/post.md --push                   # convert, then git 
 The script handles:
 
 - Typora absolute-path images (including narrow no-break spaces in filenames) — copied to `public/images/<slug>/` with references rewritten, PNG/JPEG converted to WebP automatically, and wide images get an extra `@750w.webp` responsive variant
-- `[!NOTE]`-style callouts — converted to plain blockquotes
+- `[!NOTE]` / `[!TIP]` / `[!IMPORTANT]` / `[!WARNING]` / `[!CAUTION]` callouts — preserved and rendered as hand-drawn callout notes (unsupported custom markers are downgraded to plain blockquotes)
+- Math & diagrams — supports KaTeX (`$...$` / `$$...$$`) and lazy-loaded hand-drawn Mermaid (` ```mermaid `) blocks
 - Frontmatter generation — title from the first `#` heading or the filename, date defaults to today
 - Code-aware parsing — heading, image and callout examples inside fenced or inline code remain untouched; multiple images on one line are migrated separately
 - YAML-safe updates — block arrays, nested custom fields, comments and the source line-ending style survive frontmatter edits
@@ -62,6 +63,7 @@ lang: zh-CN # optional BCP 47 tag; defaults to zh-CN
 pubDate: 2026-08-11
 category: os # optional; one main category per post, listed on /categories/
 tags: ['astro']
+tocDepth: 2 # optional: 2 (h2 only) or 3 (h2+h3); auto-collapses when >30 headings
 draft: false # true keeps the post local-only
 ---
 ```

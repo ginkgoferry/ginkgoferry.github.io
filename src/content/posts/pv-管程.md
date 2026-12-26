@@ -54,7 +54,7 @@ tags: ['操作系统', '并发']
 
 1. 先找互斥关系：凡是多个进程会同时访问同一个临界资源，就设置互斥信号量。
 
-```
+```c
 semaphore mutex = 1;
 
 P(mutex);
@@ -64,7 +64,7 @@ V(mutex);
 
 2. 再找同步关系：凡是某个操作必须在另一个操作之后发生，就在前驱操作之后执行 `V`，在后继操作之前执行 `P`。
 
-```
+```c
 semaphore S = 0;
 
 Process A() {
@@ -80,7 +80,7 @@ Process B() {
 
 3. 对数量型资源，用资源数初始化信号量。申请资源前 `P`，释放资源后 `V`。
 
-```
+```c
 semaphore resource = n;
 
 P(resource);
@@ -90,7 +90,7 @@ V(resource);
 
 4. 对缓冲区问题，通常使用 `empty / full / mutex`。
 
-```
+```c
 semaphore empty = n;
 semaphore full = 0;
 semaphore mutex = 1;
@@ -98,7 +98,7 @@ semaphore mutex = 1;
 
 生产者先申请空位，再互斥放入产品，最后增加产品数：
 
-```
+```c
 P(empty);
 P(mutex);
 {放入产品};
@@ -108,7 +108,7 @@ V(full);
 
 消费者先申请产品，再互斥取出产品，最后释放空位：
 
-```
+```c
 P(full);
 P(mutex);
 {取出产品};
@@ -120,7 +120,7 @@ V(empty);
 
 例如苹果-橘子问题中：
 
-```
+```c
 semaphore empty = N;
 semaphore apple = 0;
 semaphore orange = 0;
@@ -128,7 +128,7 @@ semaphore orange = 0;
 
 6. 对批量资源，连续执行多次 `P` 或 `V`，并注意避免多个生产者各拿一部分资源后互相等待。必要时给批量申请过程加互斥。
 
-```
+```c
 P(p_mutex);
 P(empty);
 P(empty);
@@ -140,7 +140,7 @@ V(p_mutex);
 
 管程的基本思路是：把共享状态和访问共享状态的操作封装在管程内部，由管程保证互斥进入。
 
-```
+```pascal
 TYPE M = monitor
     {共享变量};
     condition C;
@@ -157,26 +157,26 @@ TYPE M = monitor
 
 例如缓冲区问题用：
 
-```
+```c
 int count = 0;
 ```
 
 读者-写者问题用：
 
-```
+```c
 int rc = 0;
 int wc = 0;
 ```
 
 哲学家问题用：
 
-```
+```c
 enum {THINKING, HUNGRY, EATING} state[5];
 ```
 
 2. 条件不满足时，进入对应条件变量等待。
 
-```
+```c
 if (条件不满足) {
     wait(C, C_count, IM);
 }
@@ -186,7 +186,7 @@ if (条件不满足) {
 
 3. 改变共享状态后，检查是否可能让其他等待进程继续执行，必要时 `signal`。
 
-```
+```c
 {改变共享状态};
 
 if (C_count > 0) {
@@ -214,7 +214,7 @@ PV 解法中，信号量通常直接表示资源或事件；管程解法中，�
 
 信号量+PV
 
-```
+```c
 semaphore turn_P1 = 1;
 semaphore turn_P2 = 0;
 
@@ -237,7 +237,7 @@ void P2() {
 
 管程
 
-```
+```pascal
 TYPE SorterMonitor = monitor
     int turn = 1;
     condition wait_P1, wait_P2;
@@ -306,7 +306,7 @@ Process P2() {
 
 信号量+PV
 
-```
+```c
 semaphore mutex = 1;
 semaphore empty = k;
 semaphore full = 0;
@@ -336,7 +336,7 @@ void consumer() {
 
 管程
 
-```
+```pascal
 TYPE ProducerConsumer = monitor
     int buffer[k];
     int in = 0, out = 0;
@@ -411,7 +411,7 @@ void Consumer() {
 
 信号量+PV
 
-```
+```c
 semaphore mutex = 1;
 semaphore empty = N;
 semaphore apple = 0;
@@ -464,7 +464,7 @@ void daughter() {
 
 管程
 
-```
+```pascal
 TYPE FruitPlate = monitor
     int apple_count = 0;
     int orange_count = 0;
@@ -585,7 +585,7 @@ void daughter() {
 
 信号量+PV
 
-```
+```c
 semaphore smoker[3] = {0, 0, 0};
 semaphore finish = 1;
 
@@ -613,7 +613,7 @@ void Smoker(int id) {
 
 管程
 
-```
+```pascal
 TYPE SmokerTable = monitor
     int current_missing = -1; 
     
@@ -684,7 +684,7 @@ void Smoker(int id) {
 
 信号量+PV
 
-```
+```c
 int buffer[9];
 int in = 0;
 int out = 0;
@@ -734,7 +734,7 @@ void consumer() {
 
 管程
 
-```
+```pascal
 TYPE ProducerConsumer = monitor
     int buffer[9];
     int in = 0, out = 0;
@@ -810,7 +810,7 @@ Process Consumer() {
 
 信号量+PV
 
-```
+```c
 semaphore mutex = 1;
 semaphore empty_frame = N / 5;
 semaphore empty_wheel = 4 * N / 5;
@@ -860,7 +860,7 @@ void Assembler() {
 
 管程
 
-```
+```pascal
 TYPE CarFactory = monitor
     int frame_count = 0;
     int wheel_count = 0;
@@ -944,7 +944,7 @@ void Assembler() {
 
 信号量+PV
 
-```
+```c
 semaphore mutex = 1;
 semaphore empty_A = m;
 semaphore empty_B = m;
@@ -995,7 +995,7 @@ void Consumer() {
 
 管程
 
-```
+```pascal
 TYPE BoundedDiffWarehouse = monitor
     int count_A = 0;
     int count_B = 0;
@@ -1083,7 +1083,7 @@ void Consumer() {
 
 信号量+PV
 
-```
+```c
 semaphore mutex[4] = {1, 1, 1, 1};
 semaphore empty[4] = {0, 3, 2, 2};
 semaphore full[4] = {3, 0, 0, 0};
@@ -1114,7 +1114,7 @@ void Pi(int i) {
 
 管程
 
-```
+```pascal
 TYPE RingMailbox = monitor
     int buffer[4][3];
     int capacity[4] = {3, 3, 2, 2};
@@ -1192,7 +1192,7 @@ void Pi(int i) {
 
 信号量+PV
 
-```
+```c
 int readcount = 0;
 semaphore rmutex = 1;
 semaphore rwmutex = 1;
@@ -1230,7 +1230,7 @@ void writer() {
 
 管程
 
-```
+```pascal
 TYPE ReaderWriter = monitor
     int rc = 0;
     int wc = 0;
@@ -1315,7 +1315,7 @@ void Writer() {
 
 信号量+PV
 
-```
+```c
 int readcount = 0;
 int writecount = 0;
 semaphore rmutex = 1;
@@ -1372,7 +1372,7 @@ void writer() {
 
 管程
 
-```
+```pascal
 TYPE ReaderWriter = monitor
     int rc = 0;
     int wc = 0;
@@ -1457,7 +1457,7 @@ void Writer() {
 
 信号量+PV
 
-```
+```c
 int readcount = 0;
 semaphore rmutex = 1;
 semaphore rwmutex = 1;
@@ -1502,7 +1502,7 @@ void writer() {
 
 信号量+PV
 
-```
+```c
 semaphore capacity = N; 
 semaphore mutex = 1;   
 
@@ -1527,7 +1527,7 @@ void process() {
 
 管程
 
-```
+```pascal
 TYPE CapacityMonitor = monitor
     int empty_count = N;
     condition available;
@@ -1570,7 +1570,7 @@ TYPE CapacityMonitor = monitor
 
 1 是筷子可用，0 是筷子已被占用
 
-```
+```c
 semaphore chopstick[5] = {1, 1, 1, 1, 1};
 semaphore count = 4;
 
@@ -1593,7 +1593,7 @@ void philosopher(int i) {
 
 管程
 
-```
+```pascal
 TYPE philosopher_monitor = monitor
     enum {THINKING, HUNGRY, EATING} state[5] = {THINKING, THINKING, THINKING, THINKING, THINKING};
     condition self[5];

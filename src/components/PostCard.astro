@@ -1,7 +1,7 @@
 ---
 import type { CollectionEntry } from 'astro:content';
 import FormattedDate from './FormattedDate.astro';
-import { postDescription } from '../utils/posts';
+import { postDescription, readingTime } from '../utils/posts';
 import { postPath } from '../utils/urls';
 
 interface Props {
@@ -13,6 +13,7 @@ interface Props {
 const { post, index = 0 } = Astro.props;
 const tilt = index % 2 === 0 ? -0.5 : 0.6;
 const summary = postDescription(post);
+const minutes = readingTime(post.body);
 ---
 
 <a href={postPath(post.id)} class="note tape" style={`--tilt: ${tilt}deg`}>
@@ -20,6 +21,8 @@ const summary = postDescription(post);
   <p class="summary">{summary}</p>
   <p class="meta faint">
     <FormattedDate date={post.data.pubDate} compact />
+    <span>{minutes} min read</span>
+    {post.data.category && <span class="cat">§ {post.data.category}</span>}
     {post.data.tags.map((tag: string) => <span class="tag">#{tag}</span>)}
   </p>
 </a>
@@ -50,6 +53,11 @@ const summary = postDescription(post);
     flex-wrap: wrap;
     gap: 0.35rem 0.9rem;
     margin-top: 1rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .cat {
+    color: var(--green-text);
   }
 
   .tag {

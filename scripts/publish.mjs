@@ -15,7 +15,7 @@
 // 它会自动处理：
 //   - Typora 的绝对路径图片（含文件名里的窄空格）→ 拷进 public/images/<slug>/ 并改写引用
 //   - PNG/JPEG 自动转 WebP（依赖 sharp，转不了就原样保留）
-//   - > [!NOTE] 等 callout → 普通引用
+//   - > [!NOTE] 等标准 callout 原样保留，交由站内手绘便签样式渲染
 //   - 生成 frontmatter（title/pubDate/tags；分享卡片和 SEO 用标题）
 
 import fs from 'node:fs';
@@ -95,6 +95,9 @@ function metadataErrors(data) {
   }
   if (data.draft !== undefined && typeof data.draft !== 'boolean') {
     errors.push('draft 必须是布尔值');
+  }
+  if (data.tocDepth !== undefined && data.tocDepth !== 2 && data.tocDepth !== 3) {
+    errors.push('tocDepth 只能为 2 或 3');
   }
   return errors;
 }
@@ -369,10 +372,13 @@ for (const file of files) {
     src = src.slice(0, replacement.start) + replacement.value + src.slice(replacement.end);
   }
 
-  // ---------- callout → 普通引用 ----------
+  // ---------- 保留标准 callout（NOTE/TIP/IMPORTANT/WARNING/CAUTION） ----------
+  // 站内 rehype-callout 插件会把它们渲染为手绘便签块；仅清理非标准自定义标记。
   const calloutMask = maskMarkdownCode(src);
   const calloutRemovals = [];
-  for (const match of calloutMask.matchAll(/^>\s*\[![A-Za-z0-9_-]+\]\s*(?:\r?\n|$)/gm)) {
+  const supportedCallouts = new Set(['note', 'tip', 'important', 'warning', 'caution']);
+  for (const match of calloutMask.matchAll(/^>\s*\[!([A-Za-z0-9_-]+)\]\s*(?:\r?\n|$)/gm)) {
+    if (supportedCallouts.has(match[1].toLowerCase())) continue;
     let end = match.index + match[0].length;
     const blankQuote = calloutMask.slice(end).match(/^>\s*(?:\r?\n|$)/);
     if (blankQuote) end += blankQuote[0].length;

@@ -127,7 +127,7 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* 纸纹 / 粉笔灰：一整页罩一层噪点 */
+/* 纸纹 / 粉笔灰：使用预烘焙平铺噪点图替代实时 feTurbulence 滤镜，避免移动端滚动重绘掉帧 */
 body::after {
   content: '';
   position: fixed;
@@ -136,7 +136,8 @@ body::after {
   pointer-events: none;
   opacity: var(--grain-opacity);
   mix-blend-mode: var(--grain-blend);
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='2'/%3E%3CfeColorMatrix values='0 0 0 0 0.5 0 0 0 0 0.47 0 0 0 0 0.4 0 0 0 0.06 0'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E");
+  background-image: url('/grain.png');
+  background-size: 128px 128px;
 }
 
 ::selection {
@@ -510,6 +511,7 @@ main {
 @media (min-width: 900px) {
   .side-nav {
     flex-direction: column;
+    align-items: flex-start;
     overflow: visible;
   }
 }
@@ -624,7 +626,9 @@ main {
 
 @media (min-width: 1200px) {
   .rail {
-    display: block;
+    display: flex;
+    flex-direction: column;
+    gap: 2.75rem;
     position: sticky;
     top: calc(var(--topbar-h) + 1.5rem);
     align-self: start;
@@ -639,7 +643,7 @@ main {
 }
 
 .rail section + section {
-  margin-top: 2.75rem;
+  margin-top: 0;
 }
 
 .rail-title {
@@ -1003,6 +1007,105 @@ h4 {
   overflow-x: auto;
 }
 
+/* 手绘风 Callout 便签块（[!NOTE] / [!TIP] / [!IMPORTANT] / [!WARNING] / [!CAUTION]） */
+.prose blockquote.callout {
+  --callout-accent: var(--blue);
+  --callout-title: var(--blue-text);
+  margin: 1.6rem 0;
+  padding: 0.95rem 1.2rem 1rem;
+  border: 1.6px solid color-mix(in srgb, var(--callout-accent) 55%, var(--line-strong));
+  border-left: 4px solid var(--callout-accent);
+  border-radius: 10px 4px 12px 5px / 5px 12px 4px 10px;
+  background: color-mix(in srgb, var(--callout-accent) 8%, var(--card));
+  box-shadow: 3px 4px 0 var(--shadow);
+  color: var(--ink);
+  font-style: normal;
+}
+
+.prose blockquote.callout-tip {
+  --callout-accent: var(--green);
+  --callout-title: var(--green-text);
+}
+
+.prose blockquote.callout-important {
+  --callout-accent: var(--blue);
+  --callout-title: var(--blue-text);
+}
+
+.prose blockquote.callout-warning {
+  --callout-accent: var(--yellow);
+  --callout-title: var(--yellow-text);
+}
+
+.prose blockquote.callout-caution {
+  --callout-accent: var(--red);
+  --callout-title: var(--red-text);
+}
+
+.prose blockquote.callout > .callout-title {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  margin: 0 0 0.5rem;
+  color: var(--callout-title);
+  font-weight: 700;
+  font-size: 0.98rem;
+  letter-spacing: 0.02em;
+}
+
+.prose blockquote.callout > .callout-title::before {
+  content: '✦';
+  font-size: 0.9em;
+}
+
+.prose blockquote.callout > :last-child {
+  margin-bottom: 0;
+}
+
+/* KaTeX 块级公式：窄屏可横向滚动；CJK 字符略缩字号以匹配拉丁度量 */
+.prose .katex-display {
+  overflow-x: auto;
+  overflow-y: hidden;
+  padding: 0.35rem 0;
+}
+
+.prose .katex .cjk_fallback {
+  font-size: 0.85em;
+}
+
+/* Mermaid 手绘图表容器：未渲染或无 JS 时展示源码回退 */
+.prose .mermaid-wrap {
+  margin: 1.8rem 0;
+  padding: 1rem 1.1rem;
+  background: var(--card);
+  border: 1.6px solid var(--line-strong);
+  border-radius: 10px 4px 12px 6px / 6px 12px 4px 10px;
+  box-shadow: 3px 4px 0 var(--shadow);
+  overflow-x: auto;
+}
+
+.prose .mermaid-stage {
+  display: flex;
+  justify-content: center;
+}
+
+.prose .mermaid-stage svg {
+  max-width: 100%;
+  height: auto;
+}
+
+.prose .mermaid-wrap[data-mermaid-rendered='true'] .mermaid-source {
+  display: none;
+}
+
+.prose .mermaid-wrap .mermaid-source {
+  margin: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+  box-shadow: none;
+}
+
 .prose table {
   width: 100%;
   border-collapse: collapse;
@@ -1169,7 +1272,8 @@ h4 {
   .prose img,
   .prose table,
   .prose pre,
-  .prose blockquote {
+  .prose blockquote,
+  .prose .mermaid-wrap {
     break-inside: avoid-page;
     box-shadow: none;
   }

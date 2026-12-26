@@ -5,10 +5,14 @@ import type { MarkdownHeading } from 'astro';
 
 interface Props {
   headings: MarkdownHeading[];
+  maxDepth?: 2 | 3;
 }
 
-const { headings } = Astro.props;
-const items = headings.filter((h) => h.depth === 2 || h.depth === 3);
+const { headings, maxDepth } = Astro.props;
+const h2AndH3 = headings.filter((h) => h.depth === 2 || h.depth === 3);
+const hasH2 = h2AndH3.some((h) => h.depth === 2);
+const effectiveDepth = maxDepth ?? (hasH2 && h2AndH3.length > 30 ? 2 : 3);
+const items = h2AndH3.filter((h) => h.depth <= effectiveDepth);
 ---
 
 {

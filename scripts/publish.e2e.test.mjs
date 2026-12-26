@@ -113,6 +113,10 @@ test('publish ignores code examples and migrates same-line images in source orde
     '> [!NOTE]',
     '>',
     '> Real callout body.',
+    '',
+    '> [!CUSTOM]',
+    '>',
+    '> Unsupported callout body.',
   ].join('\n'));
 
   const stdout = execFileSync(
@@ -130,8 +134,11 @@ test('publish ignores code examples and migrates same-line images in source orde
   assert.doesNotMatch(published, /^# \*\*Real\*\* title$/m);
   assert.match(published, /!\[fake\]\(fake\.svg\)/);
   assert.match(published, /!\[first\]\(\/images\/article\/img-01\.svg\) !\[second\]\(\/images\/article\/img-02\.svg\)/);
-  assert.equal((published.match(/^> \[!NOTE\]$/gm) ?? []).length, 1);
+  // 代码示例中的 [!NOTE] 和正文标准 [!NOTE] 均保留；非标准 [!CUSTOM] 被清理。
+  assert.equal((published.match(/^> \[!NOTE\]$/gm) ?? []).length, 2);
+  assert.doesNotMatch(published, /^> \[!CUSTOM\]$/m);
   assert.match(published, /^> Real callout body\.$/m);
+  assert.match(published, /^> Unsupported callout body\.$/m);
   assert.equal(fs.existsSync(path.join(root, 'public/images/article/img-03.svg')), false);
   assert.match(stdout, /图片：2 张/);
 });
