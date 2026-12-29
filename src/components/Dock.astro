@@ -1,5 +1,7 @@
 ---
-// Floating frosted-glass Dock with magnetic neighbor scaling & sliding active indicator.
+// Floating frosted-glass Dock with true macOS spring-damped magnification
+// (smoothly expands item width + scale + lift with zero neighbor collision
+// and frame-locked active indicator).
 import Icon from './Icon.astro';
 import SearchModal from './SearchModal.astro';
 import ThemeToggle from './ThemeToggle.astro';
@@ -55,44 +57,41 @@ const navIcons: Record<string, 'home' | 'notes' | 'categories' | 'tags' | 'archi
     position: relative;
     pointer-events: auto;
     display: inline-flex;
-    align-items: center;
-    gap: 0.28rem;
-    padding: 0.38rem 0.5rem;
+    align-items: flex-end;
+    gap: 0.2rem;
+    height: 3.25rem;
+    padding: 0.375rem 0.5rem;
     border-radius: 999px;
     background: var(--dock-bg);
     border: 1px solid var(--dock-border);
     box-shadow: var(--dock-shadow);
-    -webkit-backdrop-filter: blur(20px) saturate(180%);
-    backdrop-filter: blur(20px) saturate(180%);
+    -webkit-backdrop-filter: blur(22px) saturate(185%);
+    backdrop-filter: blur(22px) saturate(185%);
   }
 
-  /* Sliding shared active pill + Ginkgo Gold dot (synced with magnetic hover) */
+  /* Frame-locked active pill + Ginkgo Gold dot */
   .dock-indicator {
-    --ind-scale: 1;
-    --ind-lift: 0px;
     position: absolute;
-    top: 0.38rem;
+    bottom: 0.375rem;
     left: 0;
-    width: 2.45rem;
-    height: 2.45rem;
+    width: 2.5rem;
+    height: 2.5rem;
     border-radius: 999px;
     background: var(--dock-active);
     pointer-events: none;
     opacity: 0;
     transform-origin: center bottom;
-    transform: translate3d(var(--ind-x, 0px), var(--ind-lift), 0) scale(var(--ind-scale));
-    transition:
-      transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
-      opacity 0.2s ease;
+    will-change: transform;
+    transition: opacity 0.2s ease;
   }
 
   .dock-indicator::after {
     content: '';
     position: absolute;
-    bottom: 0.2rem;
+    bottom: 0.18rem;
     left: 50%;
-    width: 4px;
-    height: 4px;
+    width: 3.5px;
+    height: 3.5px;
     border-radius: 50%;
     background: var(--ginkgo);
     transform: translateX(-50%);
@@ -103,37 +102,36 @@ const navIcons: Record<string, 'home' | 'notes' | 'categories' | 'tags' | 'archi
   }
 
   .dock-sep {
+    align-self: center;
     width: 1px;
     height: 1.25rem;
-    margin-inline: 0.2rem;
+    margin-inline: 0.22rem;
     background: var(--line-strong);
-    opacity: 0.65;
+    opacity: 0.6;
+    flex: none;
   }
 
   .dock :global(.dock-item) {
-    --dock-scale: 1;
-    --dock-lift: 0px;
     position: relative;
     z-index: 1;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 2.45rem;
-    height: 2.45rem;
+    width: 2.5rem;
+    height: 2.5rem;
+    flex: none;
     padding: 0;
     border: 0;
     border-radius: 999px;
     background: transparent;
     color: var(--ink-soft);
     font: inherit;
-    font-size: 1.02rem;
+    font-size: 1.05rem;
     text-decoration: none;
     cursor: pointer;
-    transform: translateY(var(--dock-lift)) scale(var(--dock-scale));
     transform-origin: center bottom;
-    will-change: transform;
+    will-change: transform, width;
     transition:
-      transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
       color 0.16s ease,
       background-color 0.16s ease;
   }
@@ -145,58 +143,59 @@ const navIcons: Record<string, 'home' | 'notes' | 'categories' | 'tags' | 'archi
     text-decoration: none;
   }
 
-  .dock :global(.dock-item:active) {
-    transform: translateY(0) scale(0.94);
-  }
-
   .dock :global(.dock-item[aria-current='page']) {
     color: var(--ink);
+  }
+
+  .dock :global(.dock-item[aria-current='page']:hover) {
+    background: transparent;
   }
 
   @media (hover: hover) {
     .dock :global(.dock-item[data-label]::before) {
       content: attr(data-label);
       position: absolute;
-      bottom: calc(100% + 0.65rem);
+      bottom: calc(100% + 0.55rem);
       left: 50%;
-      transform: translateX(-50%) translateY(4px) scale(calc(1 / var(--dock-scale)));
-      padding: 0.2rem 0.55rem;
+      transform: translateX(-50%) translateY(3px);
+      padding: 0.2rem 0.52rem;
       border-radius: 6px;
       background: var(--ink);
       color: var(--bg);
       font-family: var(--font-sans);
-      font-size: 0.72rem;
+      font-size: 0.7rem;
       font-weight: 500;
       line-height: 1.35;
       white-space: nowrap;
       opacity: 0;
       pointer-events: none;
       transition:
-        opacity 0.16s ease,
-        transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+        opacity 0.14s ease,
+        transform 0.16s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
     .dock :global(.dock-item[data-label]:hover::before) {
       opacity: 1;
-      transform: translateX(-50%) translateY(0) scale(calc(1 / var(--dock-scale)));
+      transform: translateX(-50%) translateY(0);
     }
   }
 
   @media (max-width: 440px) {
     .dock {
       gap: 0.12rem;
-      padding: 0.3rem 0.38rem;
+      height: 3rem;
+      padding: 0.32rem 0.4rem;
     }
 
     .dock-indicator {
-      top: 0.3rem;
-      width: 2.25rem;
-      height: 2.25rem;
+      bottom: 0.32rem;
+      width: 2.35rem;
+      height: 2.35rem;
     }
 
     .dock :global(.dock-item) {
-      width: 2.25rem;
-      height: 2.25rem;
+      width: 2.35rem;
+      height: 2.35rem;
     }
   }
 
@@ -208,113 +207,200 @@ const navIcons: Record<string, 'home' | 'notes' | 'categories' | 'tags' | 'archi
 </style>
 
 <script>
-  function syncDockIndicator(instant = false): void {
+  (function () {
+    const win = window as Window & { __ginkgoDockSpringInit?: boolean };
+    if (win.__ginkgoDockSpringInit) return;
+    win.__ginkgoDockSpringInit = true;
+
     const dock = document.getElementById('floating-dock');
     const indicator = document.getElementById('dock-indicator');
     if (!dock || !indicator) return;
 
-    const path = window.location.pathname;
-    let activeEl: HTMLAnchorElement | null = null;
-    dock.querySelectorAll<HTMLAnchorElement>('[data-dock-link]').forEach((a) => {
-      const href = a.getAttribute('href') || '';
-      const active = href === '/' ? path === '/' : path.startsWith(href);
-      if (active) {
-        a.setAttribute('aria-current', 'page');
-        activeEl = a;
-      } else {
-        a.removeAttribute('aria-current');
-      }
-    });
-
-    if (!activeEl) {
-      indicator.removeAttribute('data-ready');
-      return;
-    }
-
-    const x = (activeEl as HTMLElement).offsetLeft;
-    if (instant) {
-      indicator.style.transition = 'none';
-      indicator.style.setProperty('--ind-x', `${x}px`);
-      indicator.setAttribute('data-ready', 'true');
-      void indicator.offsetWidth;
-      indicator.style.transition = '';
-    } else {
-      indicator.style.setProperty('--ind-x', `${x}px`);
-      indicator.setAttribute('data-ready', 'true');
-    }
-  }
-
-  syncDockIndicator(true);
-  document.addEventListener('astro:page-load', () => syncDockIndicator(false));
-  window.addEventListener('resize', () => syncDockIndicator(true));
-
-  // Magnetic neighbor-scale interaction
-  (function () {
-    const win = window as Window & { __ginkgoDockInit?: boolean };
-    if (win.__ginkgoDockInit) return;
-    win.__ginkgoDockInit = true;
-
-    const dock = document.getElementById('floating-dock');
-    const indicator = document.getElementById('dock-indicator');
-    if (!dock) return;
     const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
-    const items = () => Array.from(dock.querySelectorAll<HTMLElement>('.dock-item'));
 
-    let raf = 0;
+    interface ItemState {
+      el: HTMLElement;
+      scale: number;
+      targetScale: number;
+      lift: number;
+      targetLift: number;
+    }
+
+    let states: ItemState[] = [];
+    let indX = 0;
+    let targetIndX = 0;
+    let indScale = 1;
+    let indLift = 0;
+    let indReady = false;
+    let hovering = false;
     let pointerX = 0;
+    let raf = 0;
 
-    function updateMagnification() {
-      raf = 0;
-      const maxDist = 110;
-      items().forEach((item) => {
-        const rect = item.getBoundingClientRect();
+    function baseSize(): number {
+      return window.innerWidth <= 440 ? 37.6 : 40;
+    }
+
+    function collectItems() {
+      const els = Array.from(dock!.querySelectorAll<HTMLElement>('.dock-item'));
+      states = els.map((el) => ({
+        el,
+        scale: 1,
+        targetScale: 1,
+        lift: 0,
+        targetLift: 0,
+      }));
+    }
+
+    function syncActiveRoute(instant = false) {
+      const path = window.location.pathname;
+      let activeEl: HTMLElement | null = null;
+      dock!.querySelectorAll<HTMLAnchorElement>('[data-dock-link]').forEach((a) => {
+        const href = a.getAttribute('href') || '';
+        const active = href === '/' ? path === '/' : path.startsWith(href);
+        if (active) {
+          a.setAttribute('aria-current', 'page');
+          activeEl = a;
+        } else {
+          a.removeAttribute('aria-current');
+        }
+      });
+
+      if (!activeEl) {
+        indReady = false;
+        indicator!.removeAttribute('data-ready');
+        return;
+      }
+
+      const el = activeEl as HTMLElement;
+      targetIndX = el.offsetLeft + (el.offsetWidth - baseSize()) / 2;
+      if (instant || !indReady || reduceMotion.matches) {
+        indX = targetIndX;
+        indReady = true;
+        indicator!.setAttribute('data-ready', 'true');
+        indicator!.style.transform = `translate3d(${indX.toFixed(2)}px, ${indLift.toFixed(2)}px, 0) scale(${indScale.toFixed(4)})`;
+      } else {
+        indReady = true;
+        indicator!.setAttribute('data-ready', 'true');
+        schedule();
+      }
+    }
+
+    function computeTargets() {
+      const maxDist = 115;
+      const maxExtraScale = 0.28;
+      const maxLift = 6;
+
+      for (const s of states) {
+        if (!hovering || !finePointer.matches || reduceMotion.matches) {
+          s.targetScale = 1;
+          s.targetLift = 0;
+          continue;
+        }
+        const rect = s.el.getBoundingClientRect();
         const center = rect.left + rect.width / 2;
         const dist = Math.abs(pointerX - center);
-        const isActive = item.getAttribute('aria-current') === 'page';
         if (dist >= maxDist) {
-          item.style.setProperty('--dock-scale', '1');
-          item.style.setProperty('--dock-lift', '0px');
-          if (isActive && indicator) {
-            indicator.style.setProperty('--ind-scale', '1');
-            indicator.style.setProperty('--ind-lift', '0px');
-          }
-          return;
+          s.targetScale = 1;
+          s.targetLift = 0;
+        } else {
+          // Smooth bell curve (Gaussian-like cosine squared) for ultra-natural macOS Dock wave
+          const norm = dist / maxDist;
+          const wave = Math.cos(norm * (Math.PI / 2));
+          const ease = wave * wave;
+          s.targetScale = 1 + ease * maxExtraScale;
+          s.targetLift = -(ease * maxLift);
         }
-        const t = Math.cos((dist / maxDist) * (Math.PI / 2));
-        const scale = (1 + t * 0.24).toFixed(3);
-        const lift = `${(-(t * 5.5)).toFixed(2)}px`;
-        item.style.setProperty('--dock-scale', scale);
-        item.style.setProperty('--dock-lift', lift);
-        if (isActive && indicator) {
-          indicator.style.setProperty('--ind-scale', scale);
-          indicator.style.setProperty('--ind-lift', lift);
-        }
-      });
+      }
     }
 
-    function reset() {
-      if (raf) {
-        cancelAnimationFrame(raf);
-        raf = 0;
+    function step() {
+      raf = 0;
+      computeTargets();
+
+      const size = baseSize();
+      const lerp = 0.24;
+      let moving = false;
+      let activeState: ItemState | null = null;
+
+      for (const s of states) {
+        s.scale += (s.targetScale - s.scale) * lerp;
+        s.lift += (s.targetLift - s.lift) * lerp;
+
+        if (Math.abs(s.targetScale - s.scale) > 0.001 || Math.abs(s.targetLift - s.lift) > 0.02) {
+          moving = true;
+        } else {
+          s.scale = s.targetScale;
+          s.lift = s.targetLift;
+        }
+
+        // Expand horizontal margin smoothly while keeping each item a perfect circle
+        const extraMargin = size * (s.scale - 1) * 0.52;
+        s.el.style.marginInline = `${extraMargin.toFixed(2)}px`;
+        s.el.style.transform = `translate3d(0, ${s.lift.toFixed(2)}px, 0) scale(${s.scale.toFixed(4)})`;
+
+        if (s.el.getAttribute('aria-current') === 'page') {
+          activeState = s;
+        }
       }
-      items().forEach((item) => {
-        item.style.setProperty('--dock-scale', '1');
-        item.style.setProperty('--dock-lift', '0px');
-      });
-      if (indicator) {
-        indicator.style.setProperty('--ind-scale', '1');
-        indicator.style.setProperty('--ind-lift', '0px');
+
+      // Frame-lock the active indicator to the active icon's exact live center, scale, and lift
+      if (activeState && indReady) {
+        const liveTargetX = activeState.el.offsetLeft + (activeState.el.offsetWidth - size) / 2;
+        if (hovering) {
+          indX = liveTargetX;
+        } else {
+          indX += (liveTargetX - indX) * 0.22;
+          if (Math.abs(liveTargetX - indX) > 0.15) moving = true;
+          else indX = liveTargetX;
+        }
+        indScale = activeState.scale;
+        indLift = activeState.lift;
+        indicator!.style.transform = `translate3d(${indX.toFixed(2)}px, ${indLift.toFixed(2)}px, 0) scale(${indScale.toFixed(4)})`;
+      }
+
+      if (moving || hovering) {
+        raf = requestAnimationFrame(step);
       }
     }
+
+    function schedule() {
+      if (!raf) raf = requestAnimationFrame(step);
+    }
+
+    collectItems();
+    syncActiveRoute(true);
+
+    dock.addEventListener('pointerenter', (e) => {
+      if (!finePointer.matches || reduceMotion.matches) return;
+      hovering = true;
+      pointerX = e.clientX;
+      schedule();
+    });
 
     dock.addEventListener('pointermove', (e) => {
       if (!finePointer.matches || reduceMotion.matches) return;
+      hovering = true;
       pointerX = e.clientX;
-      if (!raf) raf = requestAnimationFrame(updateMagnification);
+      schedule();
     });
 
-    dock.addEventListener('pointerleave', reset);
-    dock.addEventListener('pointercancel', reset);
+    dock.addEventListener('pointerleave', () => {
+      hovering = false;
+      schedule();
+    });
+
+    dock.addEventListener('pointercancel', () => {
+      hovering = false;
+      schedule();
+    });
+
+    document.addEventListener('astro:page-load', () => {
+      syncActiveRoute(false);
+    });
+
+    window.addEventListener('resize', () => {
+      syncActiveRoute(true);
+    });
   })();
 </script>

@@ -77,16 +77,16 @@ function buildOgSvg(post: CollectionEntry<'posts'>): string {
 
   <!-- Subtle architectural Ginkgo biloba watermark -->
   <g transform="translate(860, 96) scale(11)" fill="none" stroke="#e6b84c" stroke-linecap="round" stroke-linejoin="round" opacity="0.2">
-    <path d="M12 15.2C8.2 14.9 4.5 13.1 2.8 9.8C3.8 6.9 6.5 4.8 9.5 4.9C10.4 4.9 11.1 5.3 11.4 6.1L12 8.7L12.6 6.1C12.9 5.3 13.6 4.9 14.5 4.9C17.5 4.8 20.2 6.9 21.2 9.8C19.5 13.1 15.8 14.9 12 15.2Z" fill="#e6b84c" fill-opacity="0.08" stroke-width="0.8"/>
-    <path d="M12 15.2C11.9 17.4 11.7 19.4 11.3 21.4" stroke-width="0.8"/>
-    <path d="M12 15.2C10.1 12.6 8.2 10.3 6.2 8.4M12 15.2C10.9 12.2 10 9.6 9.2 7.2M12 15.2C13.1 12.2 14 9.6 14.8 7.2M12 15.2C13.9 12.6 15.8 10.3 17.8 8.4" stroke-width="0.48" opacity="0.65"/>
+    <path d="M12 15.8C10.2 14.2 6.8 12.1 2.7 10.6C3.5 7.4 6.2 4.7 9.6 4.4C10.7 4.3 11.4 4.9 11.6 5.9L12 9.1L12.4 5.9C12.6 4.9 13.3 4.3 14.4 4.4C17.8 4.7 20.5 7.4 21.3 10.6C17.2 12.1 13.8 14.2 12 15.8Z" fill="#e6b84c" fill-opacity="0.08" stroke-width="0.78"/>
+    <path d="M12 15.8C11.9 17.8 11.6 19.7 11.1 21.5" stroke-width="0.82"/>
+    <path d="M12 15.8C9.8 12.8 7.5 10.4 5.2 8.7M12 15.8C10.8 12.4 9.7 9.5 8.8 6.8M12 15.8C13.2 12.4 14.3 9.5 15.2 6.8M12 15.8C14.2 12.8 16.5 10.4 18.8 8.7" stroke-width="0.46" opacity="0.62"/>
   </g>
 
   <!-- Brand header -->
   <g transform="translate(102, 100) scale(1.5)" fill="none" stroke="#e6b84c" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M12 15.2C8.2 14.9 4.5 13.1 2.8 9.8C3.8 6.9 6.5 4.8 9.5 4.9C10.4 4.9 11.1 5.3 11.4 6.1L12 8.7L12.6 6.1C12.9 5.3 13.6 4.9 14.5 4.9C17.5 4.8 20.2 6.9 21.2 9.8C19.5 13.1 15.8 14.9 12 15.2Z" fill="#e6b84c" fill-opacity="0.14" stroke-width="1.45"/>
-    <path d="M12 15.2C11.9 17.4 11.7 19.4 11.3 21.4" stroke-width="1.45"/>
-    <path d="M12 15.2C10.1 12.6 8.2 10.3 6.2 8.4M12 15.2C13.9 12.6 15.8 10.3 17.8 8.4" stroke-width="0.9" opacity="0.65"/>
+    <path d="M12 15.8C10.2 14.2 6.8 12.1 2.7 10.6C3.5 7.4 6.2 4.7 9.6 4.4C10.7 4.3 11.4 4.9 11.6 5.9L12 9.1L12.4 5.9C12.6 4.9 13.3 4.3 14.4 4.4C17.8 4.7 20.5 7.4 21.3 10.6C17.2 12.1 13.8 14.2 12 15.8Z" fill="#e6b84c" fill-opacity="0.14" stroke-width="1.4"/>
+    <path d="M12 15.8C11.9 17.8 11.6 19.7 11.1 21.5" stroke-width="1.45"/>
+    <path d="M12 15.8C9.8 12.8 7.5 10.4 5.2 8.7M12 15.8C14.2 12.8 16.5 10.4 18.8 8.7" stroke-width="0.85" opacity="0.62"/>
   </g>
   <text x="150" y="128" font-family="Georgia,'Songti SC',serif" font-size="30" fill="#ecefe9">${escapeSvg(SITE_TITLE)}</text>
   <text x="1096" y="126" text-anchor="end" font-family="Georgia,serif" font-style="italic" font-size="22" fill="#7f8f89">${escapeSvg(SITE_MOTTO)}</text>
