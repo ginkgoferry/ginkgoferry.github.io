@@ -69,24 +69,29 @@ function buildOgSvg(post: CollectionEntry<'posts'>): string {
       <stop offset="55%" stop-color="#74bdb7" stop-opacity="0.04"/>
       <stop offset="100%" stop-color="#0c0f0e" stop-opacity="0"/>
     </radialGradient>
+    <linearGradient id="g-og" x1="15%" y1="10%" x2="85%" y2="90%">
+      <stop offset="0%" stop-color="#f3d27a"/>
+      <stop offset="55%" stop-color="#d4a02c"/>
+      <stop offset="100%" stop-color="#9e710b"/>
+    </linearGradient>
   </defs>
 
   <rect width="1200" height="630" fill="#0c0f0e"/>
   <rect width="1200" height="630" fill="url(#glow)"/>
   <rect x="44" y="44" width="1112" height="542" rx="16" fill="none" stroke="#1f2724" stroke-width="1.5"/>
 
-  <!-- Subtle architectural Ginkgo biloba watermark -->
-  <g transform="translate(860, 96) scale(11)" fill="none" stroke="#e6b84c" stroke-linecap="round" stroke-linejoin="round" opacity="0.2">
-    <path d="M12 15.8C10.2 14.2 6.8 12.1 2.7 10.6C3.5 7.4 6.2 4.7 9.6 4.4C10.7 4.3 11.4 4.9 11.6 5.9L12 9.1L12.4 5.9C12.6 4.9 13.3 4.3 14.4 4.4C17.8 4.7 20.5 7.4 21.3 10.6C17.2 12.1 13.8 14.2 12 15.8Z" fill="#e6b84c" fill-opacity="0.08" stroke-width="0.78"/>
-    <path d="M12 15.8C11.9 17.8 11.6 19.7 11.1 21.5" stroke-width="0.82"/>
-    <path d="M12 15.8C9.8 12.8 7.5 10.4 5.2 8.7M12 15.8C10.8 12.4 9.7 9.5 8.8 6.8M12 15.8C13.2 12.4 14.3 9.5 15.2 6.8M12 15.8C14.2 12.8 16.5 10.4 18.8 8.7" stroke-width="0.46" opacity="0.62"/>
+  <!-- Subtle tilted gilded botanical Ginkgo watermark -->
+  <g transform="translate(835, 84) scale(6) rotate(14 24 24)" opacity="0.2">
+    <path d="M22.8 44.5C23.2 39 23.6 34.2 24 29" stroke="url(#g-og)" stroke-width="1.5" stroke-linecap="round" fill="none"/>
+    <path d="M24 29C18.4 25.5 12.1 21.8 6.4 16.4C7.2 13.7 8.9 11.4 11.3 9.9C12.5 9.1 13.7 9.2 15 8.1C16.6 6.9 18.3 6.2 20.1 6.4C21.6 6.6 22.5 7.9 23 9.7L23.8 16.5L25 9C25.6 7.1 26.9 6 28.7 6C30.7 6 32.2 7 33.9 7.8C35.7 8.6 37.5 9.4 39.1 11.2C40.5 12.8 41.4 14.3 41.8 15.9C36.3 21.3 30 25.4 24 29Z" fill="url(#g-og)"/>
+    <path d="M24 29C19.8 23.2 15.6 18.4 11.2 14M24 29C21.2 22 18.8 16 16.8 10.6M24 29C22.8 22.5 21.5 16.5 20.6 9.8M24 29C25.4 22.4 26.8 16.4 28 9.6M24 29C27 22 29.6 16 32 10.8M24 29C28.6 23.2 32.8 18.2 37.2 14" stroke="#0c0f0e" stroke-opacity="0.45" stroke-width="0.65" fill="none" stroke-linecap="round"/>
   </g>
 
   <!-- Brand header -->
-  <g transform="translate(102, 100) scale(1.5)" fill="none" stroke="#e6b84c" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M12 15.8C10.2 14.2 6.8 12.1 2.7 10.6C3.5 7.4 6.2 4.7 9.6 4.4C10.7 4.3 11.4 4.9 11.6 5.9L12 9.1L12.4 5.9C12.6 4.9 13.3 4.3 14.4 4.4C17.8 4.7 20.5 7.4 21.3 10.6C17.2 12.1 13.8 14.2 12 15.8Z" fill="#e6b84c" fill-opacity="0.14" stroke-width="1.4"/>
-    <path d="M12 15.8C11.9 17.8 11.6 19.7 11.1 21.5" stroke-width="1.45"/>
-    <path d="M12 15.8C9.8 12.8 7.5 10.4 5.2 8.7M12 15.8C14.2 12.8 16.5 10.4 18.8 8.7" stroke-width="0.85" opacity="0.62"/>
+  <g transform="translate(98, 96) scale(0.84) rotate(14 24 24)">
+    <path d="M22.8 44.5C23.2 39 23.6 34.2 24 29" stroke="url(#g-og)" stroke-width="1.8" stroke-linecap="round" fill="none"/>
+    <path d="M24 29C18.4 25.5 12.1 21.8 6.4 16.4C7.2 13.7 8.9 11.4 11.3 9.9C12.5 9.1 13.7 9.2 15 8.1C16.6 6.9 18.3 6.2 20.1 6.4C21.6 6.6 22.5 7.9 23 9.7L23.8 16.5L25 9C25.6 7.1 26.9 6 28.7 6C30.7 6 32.2 7 33.9 7.8C35.7 8.6 37.5 9.4 39.1 11.2C40.5 12.8 41.4 14.3 41.8 15.9C36.3 21.3 30 25.4 24 29Z" fill="url(#g-og)"/>
+    <path d="M24 29C19.8 23.2 15.6 18.4 11.2 14M24 29C21.2 22 18.8 16 16.8 10.6M24 29C27 22 29.6 16 32 10.8M24 29C28.6 23.2 32.8 18.2 37.2 14" stroke="#0c0f0e" stroke-opacity="0.38" stroke-width="0.85" fill="none" stroke-linecap="round"/>
   </g>
   <text x="150" y="128" font-family="Georgia,'Songti SC',serif" font-size="30" fill="#ecefe9">${escapeSvg(SITE_TITLE)}</text>
   <text x="1096" y="126" text-anchor="end" font-family="Georgia,serif" font-style="italic" font-size="22" fill="#7f8f89">${escapeSvg(SITE_MOTTO)}</text>
