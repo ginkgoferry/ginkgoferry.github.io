@@ -193,6 +193,14 @@
     max-width: 100%;
     height: auto;
   }
+
+  :where(.icon) {
+    display: inline-block;
+    width: 1.12em;
+    height: 1.12em;
+    flex: none;
+    vertical-align: -0.15em;
+  }
 }
 
 @layer base {
@@ -276,13 +284,13 @@
   .masthead-brand {
     display: inline-flex;
     align-items: center;
-    gap: 0.45rem;
+    gap: 0.5rem;
     font-family: var(--font-display);
-    font-size: 1.15rem;
+    font-size: 1.25rem;
     font-weight: 500;
     color: var(--ink);
     text-decoration: none;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.015em;
   }
 
   .masthead-brand:hover {
@@ -291,8 +299,8 @@
   }
 
   .masthead-brand .ginkgo-mark {
-    width: 1.55rem;
-    height: 1.55rem;
+    width: 1.65rem;
+    height: 1.65rem;
     color: var(--ginkgo);
   }
 
@@ -300,7 +308,7 @@
     margin: 0;
     font-family: var(--font-display);
     font-style: italic;
-    font-size: 0.92rem;
+    font-size: 0.94rem;
     color: var(--ink-faint);
   }
 
@@ -337,9 +345,17 @@
   }
 
   .page-header .page-sub {
-    margin: 0.7rem 0 0;
+    margin: 0.65rem 0 0;
     color: var(--ink-faint);
-    font-size: 0.92rem;
+    font-size: 0.84rem;
+  }
+
+  .page-header.is-cjk h1 {
+    font-family: var(--font-sans);
+    font-size: clamp(1.75rem, 1.45rem + 1.2vw, 2.25rem);
+    font-weight: 600;
+    letter-spacing: -0.02em;
+    line-height: 1.25;
   }
 
   /* Liquid sliding hover pill for list containers */

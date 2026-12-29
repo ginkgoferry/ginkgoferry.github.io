@@ -18,8 +18,8 @@ const { category, posts } = Astro.props;
   title={category}
   description={`Technical notes filed under ${category}.`}
 >
-  <header class="page-header">
-    <div class="crumb"><a href="/categories/">Categories</a></div>
+  <header class="page-header is-cjk reveal" style="--stagger: 0">
+    <div class="crumb"><a href="/categories/">← Categories</a></div>
     <h1>{category}</h1>
     <p class="page-sub mono">
       {posts.length} {posts.length === 1 ? 'note' : 'notes'}

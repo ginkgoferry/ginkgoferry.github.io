@@ -28,9 +28,9 @@ const years = [...byYear.keys()].sort((a, b) => b - a);
   title="Notes"
   description="Browse all technical notes on systems, concurrency, cloud computing, and machine learning."
 >
-  <header class="page-header">
+  <header class="page-header reveal" style="--stagger: 0">
     <h1>Notes</h1>
-    <p class="page-sub mono">{all.length} {all.length === 1 ? 'entry' : 'entries'}</p>
+    <p class="page-sub mono">{all.length} {all.length === 1 ? 'note' : 'notes'}</p>
   </header>
 
   {

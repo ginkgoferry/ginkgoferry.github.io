@@ -63,6 +63,9 @@
       document.querySelectorAll<HTMLElement>('.archive-list').forEach((el) => {
         attachList(el, 'li > a');
       });
+      document.querySelectorAll<HTMLElement>('.cat-list').forEach((el) => {
+        attachList(el, 'li > a');
+      });
     }
 
     init();

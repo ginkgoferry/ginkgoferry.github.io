@@ -26,8 +26,8 @@ const { tag, posts } = Astro.props;
   title={`#${tag}`}
   description={`Notes tagged with ${tag}.`}
 >
-  <header class="page-header">
-    <div class="crumb"><a href="/tags/">Topics</a></div>
+  <header class="page-header is-cjk reveal" style="--stagger: 0">
+    <div class="crumb"><a href="/tags/">← Topics</a></div>
     <h1>#{tag}</h1>
     <p class="page-sub mono">
       {posts.length} {posts.length === 1 ? 'note' : 'notes'}

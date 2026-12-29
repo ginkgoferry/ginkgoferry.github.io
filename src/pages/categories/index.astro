@@ -10,9 +10,9 @@ const cats = await getCategories();
   title="Categories"
   description="Browse technical notes organized by subject area."
 >
-  <header class="page-header">
+  <header class="page-header reveal" style="--stagger: 0">
     <h1>Categories</h1>
-    <p class="page-sub mono">{cats.length} {cats.length === 1 ? 'subject' : 'subjects'}</p>
+    <p class="page-sub mono">{cats.length} {cats.length === 1 ? 'category' : 'categories'}</p>
   </header>
 
   {
@@ -68,8 +68,13 @@ const cats = await getCategories();
   }
 
   .cat-list a:hover {
-    background: var(--surface-hover);
     text-decoration: none;
+  }
+
+  @media (hover: none), (prefers-reduced-motion: reduce) {
+    .cat-list a:hover {
+      background: var(--surface-hover);
+    }
   }
 
   .cat-name {

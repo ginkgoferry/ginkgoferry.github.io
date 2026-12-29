@@ -21,7 +21,7 @@ const years = [...byYear.keys()].sort((a, b) => b - a);
   title="Archives"
   description="Browse every note in reverse chronological order."
 >
-  <header class="page-header">
+  <header class="page-header reveal" style="--stagger: 0">
     <h1>Archives</h1>
     <p class="page-sub mono">
       {posts.length} {posts.length === 1 ? 'note' : 'notes'} indexed by year
