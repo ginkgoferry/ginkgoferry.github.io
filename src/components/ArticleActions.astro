@@ -1,5 +1,6 @@
 <section class="article-actions" aria-label="Article actions">
   <button type="button" data-copy-link>Copy link</button>
+  <button type="button" data-print-page>Print / PDF</button>
   <button type="button" data-share-link hidden>Share</button>
   <span class="status faint" data-action-status aria-live="polite"></span>
 </section>
@@ -13,6 +14,7 @@
 
     const root = document.querySelector<HTMLElement>('.article-actions');
     const copy = root?.querySelector<HTMLButtonElement>('[data-copy-link]');
+    const printBtn = root?.querySelector<HTMLButtonElement>('[data-print-page]');
     const share = root?.querySelector<HTMLButtonElement>('[data-share-link]');
     const status = root?.querySelector<HTMLElement>('[data-action-status]');
     if (!root || !copy || !share || !status) return;
@@ -40,6 +42,10 @@
       } catch {
         announce('Could not copy — use the address bar');
       }
+    }, { signal });
+
+    printBtn?.addEventListener('click', () => {
+      window.print();
     }, { signal });
 
     const canShare = typeof navigator.share === 'function';
