@@ -4,7 +4,7 @@ import type { CollectionEntry } from 'astro:content';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import PostCard from '../../../components/PostCard.astro';
 import Pagination from '../../../components/Pagination.astro';
-import { getSortedPosts, POSTS_PER_PAGE } from '../../../utils/posts';
+import { getSortedPosts, POSTS_PER_PAGE, siteDateString } from '../../../utils/posts';
 
 export async function getStaticPaths({ paginate }: GetStaticPathsOptions) {
   const posts = await getSortedPosts();
@@ -24,6 +24,16 @@ const pager = {
   urlPrev: page.currentPage === 2 ? '/posts/' : page.url.prev,
   urlNext: page.url.next,
 };
+
+const byYear = page.data.reduce<Map<number, typeof page.data>>((acc, post) => {
+  const year = Number(siteDateString(post.data.pubDate).slice(0, 4));
+  const list = acc.get(year);
+  if (list) list.push(post);
+  else acc.set(year, [post]);
+  return acc;
+}, new Map());
+
+const years = [...byYear.keys()].sort((a, b) => b - a);
 ---
 
 <BaseLayout
@@ -37,14 +47,48 @@ const pager = {
     </p>
   </header>
 
-  <div class="entry-list">
-    {page.data.map((post, i) => <PostCard post={post} index={i} />)}
-  </div>
+  {
+    years.map((year) => (
+      <section class="year-group">
+        <span class="year-watermark" aria-hidden="true">{year}</span>
+        <h2 class="sr-only">{year}</h2>
+        <div class="entry-list">
+          {byYear.get(year)!.map((post, i) => <PostCard post={post} index={i} />)}
+        </div>
+      </section>
+    ))
+  }
 
   <Pagination page={pager} />
 </BaseLayout>
 
 <style>
+  .year-group {
+    position: relative;
+    margin-top: 4.5rem;
+    padding-top: 1.4rem;
+  }
+
+  .year-group:first-of-type {
+    margin-top: 3.5rem;
+  }
+
+  .year-watermark {
+    position: absolute;
+    top: -2.4rem;
+    left: -1.1rem;
+    z-index: -1;
+    font-family: var(--font-display);
+    font-size: clamp(5rem, 11vw, 7.5rem);
+    font-weight: 500;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    color: transparent;
+    -webkit-text-stroke: 1.25px color-mix(in srgb, var(--ink-faint) 34%, transparent);
+    user-select: none;
+    pointer-events: none;
+  }
+
   .entry-list {
     display: flex;
     flex-direction: column;
@@ -53,6 +97,13 @@ const pager = {
   @media (hover: hover) {
     .entry-list:has(.entry:hover) :global(.entry:not(:hover)) {
       opacity: 0.45;
+    }
+  }
+
+  @media (max-width: 600px) {
+    .year-watermark {
+      left: -0.25rem;
+      top: -1.85rem;
     }
   }
 </style>

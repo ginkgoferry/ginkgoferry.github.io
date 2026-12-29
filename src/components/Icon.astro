@@ -30,15 +30,21 @@ const { name, class: className } = Astro.props;
       viewBox="0 0 24 24"
       fill="none"
       stroke="currentColor"
-      stroke-width="1.65"
+      stroke-width="1.45"
       stroke-linecap="round"
       stroke-linejoin="round"
       aria-hidden="true"
     >
-      <path d="M12 20.5V14" />
-      <path d="M12 14C7.9 14 4.4 11.3 3.9 7.2C6.2 5.8 8.9 5.7 10.8 7.1L12 9L13.2 7.1C15.1 5.7 17.8 5.8 20.1 7.2C19.6 11.3 16.1 14 12 14Z" />
-      <path d="M12 14L8.3 9.3" stroke-width="1.1" opacity="0.7" />
-      <path d="M12 14L15.7 9.3" stroke-width="1.1" opacity="0.7" />
+      <path
+        d="M12 15.2C8.2 14.9 4.5 13.1 2.8 9.8C3.8 6.9 6.5 4.8 9.5 4.9C10.4 4.9 11.1 5.3 11.4 6.1L12 8.7L12.6 6.1C12.9 5.3 13.6 4.9 14.5 4.9C17.5 4.8 20.2 6.9 21.2 9.8C19.5 13.1 15.8 14.9 12 15.2Z"
+        fill="currentColor"
+        fill-opacity="0.12"
+      />
+      <path d="M12 15.2C11.9 17.4 11.7 19.4 11.3 21.4" />
+      <path d="M12 15.2C10.1 12.6 8.2 10.3 6.2 8.4" stroke-width="0.95" opacity="0.6" />
+      <path d="M12 15.2C10.9 12.2 10 9.6 9.2 7.2" stroke-width="0.85" opacity="0.48" />
+      <path d="M12 15.2C13.1 12.2 14 9.6 14.8 7.2" stroke-width="0.85" opacity="0.48" />
+      <path d="M12 15.2C13.9 12.6 15.8 10.3 17.8 8.4" stroke-width="0.95" opacity="0.6" />
     </svg>
   )
 }
@@ -50,13 +56,13 @@ const { name, class: className } = Astro.props;
       viewBox="0 0 20 20"
       fill="none"
       stroke="currentColor"
-      stroke-width="1.55"
+      stroke-width="1.5"
       stroke-linecap="round"
       stroke-linejoin="round"
       aria-hidden="true"
     >
-      <path d="M3.25 8.75L10 3.25l6.75 5.5" />
-      <path d="M5 7.5v8a1 1 0 0 0 1 1h8a1 1 0 0 0 1-1v-8" />
+      <path d="M3.5 8.8L10 3.5l6.5 5.3" />
+      <path d="M5.25 7.5v7.75a1.25 1.25 0 0 0 1.25 1.25h7a1.25 1.25 0 0 0 1.25-1.25V7.5" />
     </svg>
   )
 }
@@ -68,13 +74,14 @@ const { name, class: className } = Astro.props;
       viewBox="0 0 20 20"
       fill="none"
       stroke="currentColor"
-      stroke-width="1.55"
+      stroke-width="1.5"
       stroke-linecap="round"
       stroke-linejoin="round"
       aria-hidden="true"
     >
-      <path d="M4.5 3.5h8.25L16 6.75v9.75a1 1 0 0 1-1 1H4.5a1 1 0 0 1-1-1v-12a1 1 0 0 1 1-1Z" />
-      <path d="M12.5 3.5v3.5H16M6.75 10h6.5M6.75 13h4.5" />
+      <path d="M5 3.5h7.25L15.75 7v8.25A1.25 1.25 0 0 1 14.5 16.5H5a1.25 1.25 0 0 1-1.25-1.25V4.75A1.25 1.25 0 0 1 5 3.5Z" />
+      <path d="M12 3.5V7h3.75" />
+      <path d="M6.75 10.25h6M6.75 13h4" />
     </svg>
   )
 }
@@ -86,15 +93,15 @@ const { name, class: className } = Astro.props;
       viewBox="0 0 20 20"
       fill="none"
       stroke="currentColor"
-      stroke-width="1.55"
+      stroke-width="1.5"
       stroke-linecap="round"
       stroke-linejoin="round"
       aria-hidden="true"
     >
-      <rect x="3.25" y="3.25" width="5.5" height="5.5" rx="1.2" />
-      <rect x="11.25" y="3.25" width="5.5" height="5.5" rx="1.2" />
-      <rect x="3.25" y="11.25" width="5.5" height="5.5" rx="1.2" />
-      <rect x="11.25" y="11.25" width="5.5" height="5.5" rx="1.2" />
+      <rect x="3.5" y="3.5" width="5.25" height="5.25" rx="1.25" />
+      <rect x="11.25" y="3.5" width="5.25" height="5.25" rx="1.25" />
+      <rect x="3.5" y="11.25" width="5.25" height="5.25" rx="1.25" />
+      <rect x="11.25" y="11.25" width="5.25" height="5.25" rx="1.25" />
     </svg>
   )
 }
@@ -106,12 +113,12 @@ const { name, class: className } = Astro.props;
       viewBox="0 0 20 20"
       fill="none"
       stroke="currentColor"
-      stroke-width="1.55"
+      stroke-width="1.5"
       stroke-linecap="round"
       stroke-linejoin="round"
       aria-hidden="true"
     >
-      <path d="M7.5 3.5L5.5 16.5M14.5 3.5L12.5 16.5M3.5 7.5h13M3 12.5h13" />
+      <path d="M7.75 4L6 16M14 4l-1.75 12M4 7.75h12.25M3.75 12.25H16" />
     </svg>
   )
 }
@@ -123,13 +130,13 @@ const { name, class: className } = Astro.props;
       viewBox="0 0 20 20"
       fill="none"
       stroke="currentColor"
-      stroke-width="1.55"
+      stroke-width="1.5"
       stroke-linecap="round"
       stroke-linejoin="round"
       aria-hidden="true"
     >
-      <circle cx="10" cy="10" r="6.75" />
-      <path d="M10 6.5v3.75l2.5 1.5" />
+      <circle cx="10" cy="10" r="6.5" />
+      <path d="M10 6.5V10l2.5 1.5" />
     </svg>
   )
 }
@@ -141,13 +148,13 @@ const { name, class: className } = Astro.props;
       viewBox="0 0 20 20"
       fill="none"
       stroke="currentColor"
-      stroke-width="1.6"
+      stroke-width="1.5"
       stroke-linecap="round"
       stroke-linejoin="round"
       aria-hidden="true"
     >
-      <circle cx="8.75" cy="8.75" r="5.5" />
-      <path d="M13 13l4 4" />
+      <circle cx="9" cy="9" r="5.25" />
+      <path d="M13 13l3.5 3.5" />
     </svg>
   )
 }
@@ -159,13 +166,13 @@ const { name, class: className } = Astro.props;
       viewBox="0 0 20 20"
       fill="none"
       stroke="currentColor"
-      stroke-width="1.6"
+      stroke-width="1.5"
       stroke-linecap="round"
       stroke-linejoin="round"
       aria-hidden="true"
     >
-      <circle cx="10" cy="10" r="3.5" />
-      <path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M15.3 4.7l-1.4 1.4M6.1 13.9l-1.4 1.4" />
+      <circle cx="10" cy="10" r="3.25" />
+      <path d="M10 3v1.75M10 15.25V17M3 10h1.75M15.25 10H17M5.05 5.05l1.25 1.25M13.7 13.7l1.25 1.25M14.95 5.05l-1.25 1.25M6.3 13.7l-1.25 1.25" />
     </svg>
   )
 }
@@ -177,12 +184,12 @@ const { name, class: className } = Astro.props;
       viewBox="0 0 20 20"
       fill="none"
       stroke="currentColor"
-      stroke-width="1.6"
+      stroke-width="1.5"
       stroke-linecap="round"
       stroke-linejoin="round"
       aria-hidden="true"
     >
-      <path d="M16.2 12.6A6.5 6.5 0 0 1 7.4 3.8a6.5 6.5 0 1 0 8.8 8.8Z" />
+      <path d="M15.8 12.4A6.25 6.25 0 0 1 7.6 4.2a6.25 6.25 0 1 0 8.2 8.2Z" />
     </svg>
   )
 }
@@ -248,11 +255,11 @@ const { name, class: className } = Astro.props;
       viewBox="0 0 20 20"
       fill="none"
       stroke="currentColor"
-      stroke-width="1.65"
+      stroke-width="1.55"
       stroke-linecap="round"
       aria-hidden="true"
     >
-      <path d="M5 5l10 10M15 5 5 15" />
+      <path d="M5.25 5.25l9.5 9.5M14.75 5.25l-9.5 9.5" />
     </svg>
   )
 }
@@ -282,12 +289,12 @@ const { name, class: className } = Astro.props;
       viewBox="0 0 20 20"
       fill="none"
       stroke="currentColor"
-      stroke-width="1.65"
+      stroke-width="1.55"
       stroke-linecap="round"
       stroke-linejoin="round"
       aria-hidden="true"
     >
-      <path d="M10 15.5V4.5M5 9.5l5-5 5 5" />
+      <path d="M10 15.5V4.5M5.25 9.25L10 4.5l4.75 4.75" />
     </svg>
   )
 }
@@ -299,7 +306,7 @@ const { name, class: className } = Astro.props;
       viewBox="0 0 20 20"
       fill="none"
       stroke="currentColor"
-      stroke-width="1.6"
+      stroke-width="1.5"
       stroke-linecap="round"
       aria-hidden="true"
     >

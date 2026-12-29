@@ -160,7 +160,7 @@
       return [x + r * Math.cos(theta), y + r * Math.sin(theta)];
     }
 
-    // Draw a delicate fan-shaped Ginkgo biloba leaf with a central notch
+    // Draw a botanical fan-shaped Ginkgo biloba leaf with graceful curved petiole and radiating veins
     function drawGinkgoLeaf(x: number, y: number, angle: number, size: number) {
       if (!ctx) return;
       const colors = palette();
@@ -168,35 +168,52 @@
       ctx.translate(x, y);
       ctx.rotate(angle + r90);
 
+      const stem = size * 0.44;
+      const w = size * 0.86;
+      const h = size * 0.96;
+
+      // Graceful slightly curved petiole
       ctx.beginPath();
       ctx.moveTo(0, 0);
-      // Petiole stem
-      const stem = size * 0.38;
-      ctx.lineTo(0, -stem);
-      // Left fan lobe
-      ctx.quadraticCurveTo(-size * 0.72, -stem - size * 0.25, -size * 0.52, -stem - size * 0.85);
-      ctx.quadraticCurveTo(-size * 0.22, -stem - size * 1.02, -size * 0.06, -stem - size * 0.78);
-      // Signature Ginkgo biloba notch
-      ctx.lineTo(0, -stem - size * 0.56);
-      ctx.lineTo(size * 0.06, -stem - size * 0.78);
+      ctx.quadraticCurveTo(-size * 0.05, -stem * 0.5, 0, -stem);
+      ctx.strokeStyle = colors.leafStroke;
+      ctx.lineWidth = 0.72;
+      ctx.lineCap = 'round';
+      ctx.stroke();
+
+      // Wide bilobed Ginkgo fan silhouette
+      ctx.beginPath();
+      ctx.moveTo(0, -stem);
+      ctx.bezierCurveTo(-w * 0.45, -stem - h * 0.05, -w * 0.86, -stem - h * 0.25, -w * 0.98, -stem - h * 0.58);
+      ctx.bezierCurveTo(-w * 0.88, -stem - h * 0.88, -w * 0.56, -stem - h * 1.06, -w * 0.26, -stem - h * 1.04);
+      ctx.bezierCurveTo(-w * 0.14, -stem - h * 1.03, -w * 0.08, -stem - h * 0.95, -w * 0.05, -stem - h * 0.86);
+      // Central biloba notch
+      ctx.lineTo(0, -stem - h * 0.64);
+      ctx.lineTo(w * 0.05, -stem - h * 0.86);
       // Right fan lobe
-      ctx.quadraticCurveTo(size * 0.22, -stem - size * 1.02, size * 0.52, -stem - size * 0.85);
-      ctx.quadraticCurveTo(size * 0.72, -stem - size * 0.25, 0, -stem);
+      ctx.bezierCurveTo(w * 0.08, -stem - h * 0.95, w * 0.14, -stem - h * 1.03, w * 0.26, -stem - h * 1.04);
+      ctx.bezierCurveTo(w * 0.56, -stem - h * 1.06, w * 0.88, -stem - h * 0.88, w * 0.98, -stem - h * 0.58);
+      ctx.bezierCurveTo(w * 0.86, -stem - h * 0.25, w * 0.45, -stem - h * 0.05, 0, -stem);
       ctx.closePath();
 
       ctx.fillStyle = colors.leafFill;
       ctx.fill();
       ctx.strokeStyle = colors.leafStroke;
-      ctx.lineWidth = 0.75;
+      ctx.lineWidth = 0.72;
+      ctx.lineJoin = 'round';
       ctx.stroke();
 
-      // Subtle radiating veins
+      // Delicate radiating fan veins
       ctx.beginPath();
       ctx.moveTo(0, -stem);
-      ctx.lineTo(-size * 0.26, -stem - size * 0.62);
+      ctx.quadraticCurveTo(-w * 0.26, -stem - h * 0.36, -w * 0.58, -stem - h * 0.72);
       ctx.moveTo(0, -stem);
-      ctx.lineTo(size * 0.26, -stem - size * 0.62);
-      ctx.lineWidth = 0.45;
+      ctx.quadraticCurveTo(-w * 0.14, -stem - h * 0.4, -w * 0.28, -stem - h * 0.82);
+      ctx.moveTo(0, -stem);
+      ctx.quadraticCurveTo(w * 0.14, -stem - h * 0.4, w * 0.28, -stem - h * 0.82);
+      ctx.moveTo(0, -stem);
+      ctx.quadraticCurveTo(w * 0.26, -stem - h * 0.36, w * 0.58, -stem - h * 0.72);
+      ctx.lineWidth = 0.42;
       ctx.stroke();
 
       ctx.restore();
