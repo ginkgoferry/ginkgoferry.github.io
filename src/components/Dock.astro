@@ -66,8 +66,10 @@ const navIcons: Record<string, 'home' | 'notes' | 'categories' | 'tags' | 'archi
     backdrop-filter: blur(20px) saturate(180%);
   }
 
-  /* Sliding shared active pill + Ginkgo Gold dot */
+  /* Sliding shared active pill + Ginkgo Gold dot (synced with magnetic hover) */
   .dock-indicator {
+    --ind-scale: 1;
+    --ind-lift: 0px;
     position: absolute;
     top: 0.38rem;
     left: 0;
@@ -77,9 +79,10 @@ const navIcons: Record<string, 'home' | 'notes' | 'categories' | 'tags' | 'archi
     background: var(--dock-active);
     pointer-events: none;
     opacity: 0;
-    transform: translateX(var(--ind-x, 0px));
+    transform-origin: center bottom;
+    transform: translate3d(var(--ind-x, 0px), var(--ind-lift), 0) scale(var(--ind-scale));
     transition:
-      transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
       opacity 0.2s ease;
   }
 
@@ -173,8 +176,7 @@ const navIcons: Record<string, 'home' | 'notes' | 'categories' | 'tags' | 'archi
         transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
     }
 
-    .dock :global(.dock-item[data-label]:hover::before),
-    .dock :global(.dock-item[data-label]:focus-visible::before) {
+    .dock :global(.dock-item[data-label]:hover::before) {
       opacity: 1;
       transform: translateX(-50%) translateY(0) scale(calc(1 / var(--dock-scale)));
     }
@@ -253,6 +255,7 @@ const navIcons: Record<string, 'home' | 'notes' | 'categories' | 'tags' | 'archi
     win.__ginkgoDockInit = true;
 
     const dock = document.getElementById('floating-dock');
+    const indicator = document.getElementById('dock-indicator');
     if (!dock) return;
     const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -268,16 +271,25 @@ const navIcons: Record<string, 'home' | 'notes' | 'categories' | 'tags' | 'archi
         const rect = item.getBoundingClientRect();
         const center = rect.left + rect.width / 2;
         const dist = Math.abs(pointerX - center);
+        const isActive = item.getAttribute('aria-current') === 'page';
         if (dist >= maxDist) {
           item.style.setProperty('--dock-scale', '1');
           item.style.setProperty('--dock-lift', '0px');
+          if (isActive && indicator) {
+            indicator.style.setProperty('--ind-scale', '1');
+            indicator.style.setProperty('--ind-lift', '0px');
+          }
           return;
         }
         const t = Math.cos((dist / maxDist) * (Math.PI / 2));
-        const scale = 1 + t * 0.24;
-        const lift = -(t * 5.5);
-        item.style.setProperty('--dock-scale', scale.toFixed(3));
-        item.style.setProperty('--dock-lift', `${lift.toFixed(2)}px`);
+        const scale = (1 + t * 0.24).toFixed(3);
+        const lift = `${(-(t * 5.5)).toFixed(2)}px`;
+        item.style.setProperty('--dock-scale', scale);
+        item.style.setProperty('--dock-lift', lift);
+        if (isActive && indicator) {
+          indicator.style.setProperty('--ind-scale', scale);
+          indicator.style.setProperty('--ind-lift', lift);
+        }
       });
     }
 
@@ -290,6 +302,10 @@ const navIcons: Record<string, 'home' | 'notes' | 'categories' | 'tags' | 'archi
         item.style.setProperty('--dock-scale', '1');
         item.style.setProperty('--dock-lift', '0px');
       });
+      if (indicator) {
+        indicator.style.setProperty('--ind-scale', '1');
+        indicator.style.setProperty('--ind-lift', '0px');
+      }
     }
 
     dock.addEventListener('pointermove', (e) => {

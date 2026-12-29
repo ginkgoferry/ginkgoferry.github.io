@@ -702,6 +702,55 @@
     border-inline-start: 2.5px solid var(--ginkgo);
   }
 
+  /* Long code block collapse (> 40 lines) */
+  .prose .pre-wrap[data-collapsed='true'] pre {
+    max-height: 28rem;
+    overflow-y: hidden;
+  }
+
+  .prose .code-expand {
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    position: absolute;
+    left: 1px;
+    right: 1px;
+    bottom: 1px;
+    height: 4.5rem;
+    padding-bottom: 0.65rem;
+    border-radius: 0 0 calc(var(--radius-md) - 1px) calc(var(--radius-md) - 1px);
+    background: linear-gradient(to bottom, transparent, var(--bg-subtle) 65%);
+    pointer-events: none;
+  }
+
+  .prose .pre-wrap[data-collapsed='false'] .code-expand {
+    position: static;
+    height: auto;
+    padding: 0.45rem 0 0;
+    background: none;
+  }
+
+  .prose .code-expand-btn {
+    pointer-events: auto;
+    padding: 0.22rem 0.75rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    background: var(--surface);
+    color: var(--ink-soft);
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    cursor: pointer;
+    box-shadow: var(--shadow-sm);
+    transition:
+      color 0.15s ease,
+      border-color 0.15s ease;
+  }
+
+  .prose .code-expand-btn:hover {
+    color: var(--ginkgo-text);
+    border-color: var(--ginkgo);
+  }
+
   .prose .code-copy {
     position: absolute;
     top: 0.42rem;

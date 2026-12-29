@@ -12,6 +12,7 @@ const labels = chinese
       viewer: '图片查看器',
       open: '放大查看图片',
       close: '关闭图片',
+      invert: '切换护眼反色',
       previous: '上一张图片',
       next: '下一张图片',
     }
@@ -19,6 +20,7 @@ const labels = chinese
       viewer: 'Image viewer',
       open: 'Open image viewer',
       close: 'Close image',
+      invert: 'Toggle dark invert',
       previous: 'Previous image',
       next: 'Next image',
     };
@@ -40,6 +42,16 @@ const labels = chinese
   </figure>
   <p id="lightbox-count" class="count mono"></p>
   <p id="lightbox-status" class="sr-only" role="status" aria-live="polite" aria-atomic="true"></p>
+  <button
+    id="lightbox-invert"
+    type="button"
+    class="lb-btn lb-invert"
+    aria-label={labels.invert}
+    aria-pressed="false"
+    title={labels.invert}
+  >
+    <Icon name="moon" />
+  </button>
   <button id="lightbox-close" type="button" class="lb-btn lb-close" aria-label={labels.close}>
     <Icon name="close" />
   </button>
@@ -89,6 +101,15 @@ const labels = chinese
     border-radius: var(--radius-md);
     box-shadow: var(--shadow-lg);
     padding: 0.65rem;
+    transition: background-color 0.2s ease;
+  }
+
+  .frame[data-inverted='true'] {
+    background: #141917;
+  }
+
+  .frame[data-inverted='true'] img {
+    filter: invert(0.92) hue-rotate(180deg);
   }
 
   .frame:focus,
@@ -142,6 +163,17 @@ const labels = chinese
   .lb-close {
     top: 1.25rem;
     right: 1.25rem;
+  }
+
+  .lb-invert {
+    top: 1.25rem;
+    right: 4.15rem;
+    font-size: 0.95rem;
+  }
+
+  .lb-invert[aria-pressed='true'] {
+    border-color: var(--ginkgo);
+    color: var(--ginkgo);
   }
 
   .lb-prev,
@@ -216,7 +248,15 @@ const labels = chinese
       const prev = document.getElementById('lightbox-prev') as HTMLButtonElement | null;
       const next = document.getElementById('lightbox-next') as HTMLButtonElement | null;
       const closeBtn = document.getElementById('lightbox-close') as HTMLButtonElement | null;
+      const invertBtn = document.getElementById('lightbox-invert') as HTMLButtonElement | null;
       if (!dlg || !frame || !img || !countEl || !statusEl || !prev || !next || !closeBtn) return;
+
+      invertBtn?.addEventListener('click', () => {
+        const nextState = frame.dataset.inverted !== 'true';
+        if (nextState) frame.dataset.inverted = 'true';
+        else delete frame.dataset.inverted;
+        invertBtn.setAttribute('aria-pressed', String(nextState));
+      });
 
       const images = Array.from(document.querySelectorAll<HTMLImageElement>('.prose img'));
       if (!images.length) return;

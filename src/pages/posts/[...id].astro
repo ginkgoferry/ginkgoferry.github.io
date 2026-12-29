@@ -190,6 +190,36 @@ const related = relatedPosts(await getSortedPosts(), post);
         const text = pre.textContent || '';
         navigator.clipboard?.writeText(text).then(() => flash(btn)).catch(() => {});
       });
+
+      // Auto-collapse very long code blocks (> 40 lines) with an Expand/Collapse toggle
+      function setupLongCodeBlocks(): void {
+        document.querySelectorAll<HTMLElement>('.prose .pre-wrap').forEach((wrap) => {
+          if (wrap.dataset.collapseInit === 'true') return;
+          const lines = wrap.querySelectorAll('pre code .line').length;
+          if (lines <= 40) return;
+          wrap.dataset.collapseInit = 'true';
+          wrap.dataset.collapsed = 'true';
+
+          const bar = document.createElement('div');
+          bar.className = 'code-expand';
+          const toggle = document.createElement('button');
+          toggle.type = 'button';
+          toggle.className = 'code-expand-btn';
+          toggle.textContent = `Expand (${lines} lines)`;
+          toggle.setAttribute('aria-expanded', 'false');
+          toggle.addEventListener('click', () => {
+            const collapsed = wrap.dataset.collapsed === 'true';
+            wrap.dataset.collapsed = collapsed ? 'false' : 'true';
+            toggle.textContent = collapsed ? 'Collapse' : `Expand (${lines} lines)`;
+            toggle.setAttribute('aria-expanded', String(collapsed));
+          });
+          bar.appendChild(toggle);
+          wrap.appendChild(bar);
+        });
+      }
+
+      setupLongCodeBlocks();
+      document.addEventListener('astro:page-load', setupLongCodeBlocks);
     })();
   </script>
 
