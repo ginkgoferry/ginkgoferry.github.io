@@ -38,7 +38,6 @@ interface Props {
   wordCount?: number;
   readingMinutes?: number;
   noindex?: boolean;
-  hideMasthead?: boolean;
 }
 
 const {
@@ -57,7 +56,6 @@ const {
   wordCount,
   readingMinutes,
   noindex,
-  hideMasthead = false,
 } = Astro.props;
 ---
 
@@ -131,17 +129,21 @@ const {
     <a class="skip" href="#main">Skip to content</a>
     <GinkgoCanvas />
     <div class="shell">
-      {
-        !hideMasthead && (
-          <header class="masthead">
-            <a href="/" class="masthead-brand">
-              <Icon name="ginkgo" class="ginkgo-mark" />
-              <span>{SITE_TITLE}</span>
-            </a>
-            <p class="masthead-motto">{SITE_MOTTO}</p>
-          </header>
-        )
-      }
+      <header class="masthead" transition:persist="masthead">
+        <div class="masthead-left">
+          <button
+            type="button"
+            class="ginkgo-trigger"
+            data-regrow-ginkgo
+            title="Click to regrow ginkgo branches"
+            aria-label="Regrow ginkgo branches"
+          >
+            <Icon name="ginkgo" class="ginkgo-mark" />
+          </button>
+          <a href="/" class="masthead-brand">{SITE_TITLE}</a>
+        </div>
+        <p class="masthead-motto">{SITE_MOTTO}</p>
+      </header>
       <main id="main" class="canvas-main">
         <slot />
       </main>
@@ -167,6 +169,18 @@ const {
       }
       bindImageFade();
       document.addEventListener('astro:page-load', bindImageFade);
+
+      document.addEventListener('click', (e) => {
+        const trigger =
+          e.target instanceof Element
+            ? e.target.closest('[data-regrow-ginkgo]')
+            : null;
+        if (!trigger) return;
+        window.dispatchEvent(new Event('site:ginkgo-regrow'));
+        window.dispatchEvent(
+          new CustomEvent('site:toast', { detail: { message: 'Ginkgo branches regrown' } }),
+        );
+      });
     </script>
   </body>
 </html>

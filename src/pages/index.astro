@@ -1,8 +1,7 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PostCard from '../components/PostCard.astro';
-import Icon from '../components/Icon.astro';
-import { FOCUS_TAGS, SITE_MOTTO, SITE_TITLE, SOCIAL_LINKS } from '../consts';
+import { FOCUS_TAGS, SITE_TITLE, SOCIAL_LINKS } from '../consts';
 import { formatCount, getSiteStats, getSortedPosts } from '../utils/posts';
 
 const posts = await getSortedPosts();
@@ -10,23 +9,10 @@ const recent = posts.slice(0, 6);
 const stats = await getSiteStats();
 ---
 
-<BaseLayout title={SITE_TITLE} hideMasthead={true}>
+<BaseLayout title={SITE_TITLE}>
   <section class="intro">
-    <div class="brand-lockup reveal" style="--stagger: 0">
-      <button
-        type="button"
-        class="ginkgo-trigger"
-        data-regrow-ginkgo
-        title="Click to regrow ginkgo branches"
-        aria-label="Regrow ginkgo branches"
-      >
-        <Icon name="ginkgo" class="hero-ginkgo" />
-      </button>
-      <h1>{SITE_TITLE}</h1>
-    </div>
-    <p class="motto-line reveal" style="--stagger: 1">{SITE_MOTTO}</p>
-
-    <div class="bio reveal" style="--stagger: 2">
+    <h1 class="sr-only">{SITE_TITLE}</h1>
+    <div class="bio reveal" style="--stagger: 0">
       <p>
         Computer science notes and technical monographs on{' '}
         <span class="focus-em">{FOCUS_TAGS[0]}</span> and{' '}
@@ -52,7 +38,7 @@ const stats = await getSiteStats();
 
   {
     recent.length > 0 && (
-      <section class="writing reveal" style="--stagger: 3">
+      <section class="writing reveal" style="--stagger: 1">
         <div class="section-head">
           <h2>Writing</h2>
           <a href="/posts/" class="section-link">
@@ -66,7 +52,7 @@ const stats = await getSiteStats();
     )
   }
 
-  <p class="quiet-stats mono faint reveal" style="--stagger: 4">
+  <p class="quiet-stats mono faint reveal" style="--stagger: 2">
     <span>{stats.posts} {stats.posts === 1 ? 'note' : 'notes'}</span>
     <span aria-hidden="true">/</span>
     <span>{formatCount(stats.words)} words</span>
@@ -77,61 +63,10 @@ const stats = await getSiteStats();
 
 <style>
   .intro {
-    padding-top: 0.75rem;
     padding-bottom: 2.5rem;
   }
 
-  .brand-lockup {
-    display: flex;
-    align-items: center;
-    gap: 0.65rem;
-  }
-
-  .ginkgo-trigger {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0.2rem;
-    margin-inline-start: -0.2rem;
-    border: 0;
-    border-radius: 999px;
-    background: transparent;
-    cursor: pointer;
-    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  .ginkgo-trigger:hover {
-    transform: rotate(-10deg) scale(1.1);
-  }
-
-  .ginkgo-trigger:active {
-    transform: rotate(12deg) scale(0.92);
-  }
-
-  .brand-lockup :global(.hero-ginkgo) {
-    width: 2.65rem;
-    height: 2.65rem;
-    color: var(--ginkgo);
-  }
-
-  .intro h1 {
-    font-family: var(--font-display);
-    font-size: clamp(2.4rem, 1.9rem + 1.8vw, 3.15rem);
-    font-weight: 500;
-    letter-spacing: -0.03em;
-    line-height: 1.05;
-  }
-
-  .motto-line {
-    margin: 0.6rem 0 0;
-    font-family: var(--font-display);
-    font-style: italic;
-    font-size: 1.08rem;
-    color: var(--ink-faint);
-  }
-
   .bio {
-    margin-top: 2.1rem;
     color: var(--ink-soft);
     font-size: 1.02rem;
     line-height: 1.82;
@@ -188,7 +123,6 @@ const stats = await getSiteStats();
     flex-direction: column;
   }
 
-  /* Classic paco.me / rauno.me focus dimming on sibling rows */
   @media (hover: hover) {
     .entry-list:has(.entry:hover) :global(.entry:not(:hover)) {
       opacity: 0.45;
@@ -199,21 +133,7 @@ const stats = await getSiteStats();
     display: flex;
     flex-wrap: wrap;
     gap: 0.55rem;
-    margin: 1.45rem 0 0;
+    margin: 1.75rem 0 0;
     font-size: 0.78rem;
   }
 </style>
-
-<script>
-  document.addEventListener('click', (e) => {
-    const trigger =
-      e.target instanceof Element
-        ? e.target.closest('[data-regrow-ginkgo]')
-        : null;
-    if (!trigger) return;
-    window.dispatchEvent(new Event('site:ginkgo-regrow'));
-    window.dispatchEvent(
-      new CustomEvent('site:toast', { detail: { message: 'Ginkgo branches regrown' } }),
-    );
-  });
-</script>
