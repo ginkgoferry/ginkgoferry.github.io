@@ -17,6 +17,7 @@ import Footer from '../components/Footer.astro';
 import BackToTop from '../components/BackToTop.astro';
 import SlidingHighlight from '../components/SlidingHighlight.astro';
 import LinkPreview from '../components/LinkPreview.astro';
+import FootnotePreview from '../components/FootnotePreview.astro';
 import Toast from '../components/Toast.astro';
 import Icon from '../components/Icon.astro';
 import { SITE_MOTTO, SITE_TITLE } from '../consts';
@@ -150,7 +151,22 @@ const {
       <Dock />
       <SlidingHighlight />
       <LinkPreview />
+      <FootnotePreview />
       <Toast />
     </div>
+    <script>
+      // Smooth image fade-in only for not-yet-decoded lazy images; cached images stay instant.
+      function bindImageFade(): void {
+        document.querySelectorAll<HTMLImageElement>('.prose img').forEach((img) => {
+          if (img.complete && img.naturalWidth > 0) return;
+          img.dataset.imgLoading = 'true';
+          const reveal = () => delete img.dataset.imgLoading;
+          img.addEventListener('load', reveal, { once: true });
+          img.addEventListener('error', reveal, { once: true });
+        });
+      }
+      bindImageFade();
+      document.addEventListener('astro:page-load', bindImageFade);
+    </script>
   </body>
 </html>

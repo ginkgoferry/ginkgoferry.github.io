@@ -1,0 +1,151 @@
+---
+// Hover preview popover for Markdown GFM footnotes (gwern.net / paco.me).
+// Reads the footnote target directly from the current document—zero network cost.
+---
+
+<div
+  id="footnote-preview"
+  class="footnote-preview"
+  role="tooltip"
+  aria-hidden="true"
+  transition:persist="footnote-preview"
+>
+  <span class="fn-label mono" data-fn-label></span>
+  <p class="fn-body" data-fn-body></p>
+</div>
+
+<style>
+  .footnote-preview {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 96;
+    width: min(22rem, calc(100vw - 2rem));
+    padding: 0.8rem 1rem;
+    border: 1px solid var(--dock-border);
+    border-radius: var(--radius-md);
+    background: var(--dock-bg);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+    box-shadow: var(--shadow-lg);
+    pointer-events: none;
+    opacity: 0;
+    transform: translate3d(var(--fn-x, 0px), var(--fn-y, 0px), 0) scale(0.97);
+    transition:
+      opacity 0.16s ease,
+      transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .footnote-preview[data-open='true'] {
+    opacity: 1;
+    transform: translate3d(var(--fn-x, 0px), var(--fn-y, 0px), 0) scale(1);
+  }
+
+  .fn-label {
+    display: block;
+    font-size: 0.72rem;
+    color: var(--ginkgo-text);
+    margin-bottom: 0.3rem;
+  }
+
+  .fn-body {
+    margin: 0;
+    font-size: 0.84rem;
+    line-height: 1.6;
+    color: var(--ink-soft);
+  }
+
+  @media (hover: none), print {
+    .footnote-preview {
+      display: none !important;
+    }
+  }
+</style>
+
+<script>
+  (function () {
+    const win = window as Window & { __ginkgoFootnoteInit?: boolean };
+    if (win.__ginkgoFootnoteInit) return;
+    win.__ginkgoFootnoteInit = true;
+
+    const card = document.getElementById('footnote-preview');
+    const labelEl = card?.querySelector<HTMLElement>('[data-fn-label]');
+    const bodyEl = card?.querySelector<HTMLElement>('[data-fn-body]');
+    if (!card || !labelEl || !bodyEl) return;
+
+    const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+    let activeRef: HTMLAnchorElement | null = null;
+    let timer = 0;
+
+    function hide() {
+      window.clearTimeout(timer);
+      activeRef = null;
+      card?.removeAttribute('data-open');
+      card?.setAttribute('aria-hidden', 'true');
+    }
+
+    function positionCard(anchor: HTMLElement) {
+      if (!card) return;
+      const rect = anchor.getBoundingClientRect();
+      const cardW = card.offsetWidth || 340;
+      const cardH = card.offsetHeight || 96;
+      const pad = 12;
+
+      let x = rect.left + rect.width / 2 - cardW / 2;
+      x = Math.max(pad, Math.min(window.innerWidth - cardW - pad, x));
+
+      let y = rect.top - cardH - 10;
+      if (y < pad) y = rect.bottom + 10;
+      y = Math.max(pad, Math.min(window.innerHeight - cardH - pad, y));
+
+      card.style.setProperty('--fn-x', `${Math.round(x)}px`);
+      card.style.setProperty('--fn-y', `${Math.round(y)}px`);
+    }
+
+    function extractFootnoteText(id: string): string | null {
+      const target = document.getElementById(id);
+      if (!target) return null;
+      const clone = target.cloneNode(true) as HTMLElement;
+      clone.querySelectorAll('[data-footnote-backref], .data-footnote-backref').forEach((el) => el.remove());
+      return clone.textContent?.replace(/\s+/g, ' ').trim() || null;
+    }
+
+    document.addEventListener('pointerover', (e) => {
+      if (!finePointer.matches) return;
+      const a =
+        e.target instanceof Element
+          ? e.target.closest<HTMLAnchorElement>('a[data-footnote-ref], a[href^="#user-content-fn-"]')
+          : null;
+      if (!a || a === activeRef) return;
+
+      hide();
+      activeRef = a;
+      const rawHash = a.getAttribute('href') || '';
+      const id = decodeURIComponent(rawHash.replace(/^#/, ''));
+      if (!id) return;
+
+      timer = window.setTimeout(() => {
+        if (activeRef !== a) return;
+        const text = extractFootnoteText(id);
+        if (!text) return;
+
+        labelEl.textContent = `Note ${a.textContent?.trim() || ''}`.trim();
+        bodyEl.textContent = text;
+        positionCard(a);
+        card.setAttribute('data-open', 'true');
+        card.setAttribute('aria-hidden', 'false');
+      }, 180);
+    });
+
+    document.addEventListener('pointerout', (e) => {
+      if (!activeRef) return;
+      const related = e.relatedTarget instanceof Element ? e.relatedTarget : null;
+      if (related && activeRef.contains(related)) return;
+      hide();
+    });
+
+    window.addEventListener('scroll', hide, { passive: true });
+    document.addEventListener('click', hide);
+    document.addEventListener('astro:before-swap', hide);
+  })();
+</script>

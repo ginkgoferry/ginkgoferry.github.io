@@ -11,12 +11,54 @@ import { rehypeImgAttrs } from './src/plugins/rehype-img-attrs.mjs';
 import { rehypePreWrap } from './src/plugins/rehype-pre-wrap.mjs';
 import { rehypeHeadingLinks } from './src/plugins/rehype-heading-links.mjs';
 
-// 用户主站（ginkgoferry.github.io）部署在域名根路径，所以 base 保持默认的 '/'。
-// 以后换自定义域名，只需要改 site，并在 public/ 下放一个 CNAME 文件。
+/**
+ * Parse fence meta strings such as:
+ *   ```c title="monitor.c" {2,5-7}
+ */
+function parseHighlightLines(meta = '') {
+  const match = meta.match(/\{([\d,\s-]+)\}/);
+  if (!match) return new Set();
+  const lines = new Set();
+  for (const part of match[1].split(',')) {
+    const trimmed = part.trim();
+    if (!trimmed) continue;
+    const range = trimmed.match(/^(\d+)\s*-\s*(\d+)$/);
+    if (range) {
+      const start = Number(range[1]);
+      const end = Number(range[2]);
+      for (let n = Math.min(start, end); n <= Math.max(start, end); n++) lines.add(n);
+    } else if (/^\d+$/.test(trimmed)) {
+      lines.add(Number(trimmed));
+    }
+  }
+  return lines;
+}
+
+function parseCodeTitle(meta = '') {
+  const match = meta.match(/(?:^|\s)title=(?:"([^"]+)"|'([^']+)'|(\S+))/);
+  return match ? (match[1] ?? match[2] ?? match[3] ?? '') : '';
+}
+
+/** @type {import('shiki').ShikiTransformer} */
+const codeMetaTransformer = {
+  name: 'code-meta-title-and-highlight',
+  pre(node) {
+    const raw = this.options.meta?.__raw ?? '';
+    const title = parseCodeTitle(raw);
+    if (title) node.properties['data-title'] = title;
+  },
+  line(node, lineNumber) {
+    const raw = this.options.meta?.__raw ?? '';
+    const highlighted = parseHighlightLines(raw);
+    if (highlighted.has(lineNumber)) {
+      this.addClassToHast(node, 'highlighted');
+    }
+  },
+};
+
 export default defineConfig({
   site: 'https://ginkgoferry.github.io',
   integrations: [mdx(), sitemap()],
-  // 悬停预取：鼠标扫过链接就悄悄把页面拉下来，配合视图切换近乎即点即开
   prefetch: {
     prefetchAll: false,
     defaultStrategy: 'hover',
@@ -39,6 +81,7 @@ export default defineConfig({
         dark: 'github-dark-dimmed',
       },
       wrap: true,
+      transformers: [codeMetaTransformer],
     },
   },
 });

@@ -1,5 +1,5 @@
 ---
-// Floating frosted-glass Dock with macOS-inspired magnetic neighbor scaling (rauno.me).
+// Floating frosted-glass Dock with magnetic neighbor scaling & sliding active indicator.
 import Icon from './Icon.astro';
 import SearchModal from './SearchModal.astro';
 import ThemeToggle from './ThemeToggle.astro';
@@ -20,6 +20,7 @@ const navIcons: Record<string, 'home' | 'notes' | 'categories' | 'tags' | 'archi
 
 <nav class="dock-shell" aria-label="Site navigation" transition:persist="dock">
   <div class="dock" id="floating-dock">
+    <span class="dock-indicator" id="dock-indicator" aria-hidden="true"></span>
     {
       NAV_LINKS.map((link) => (
         <a
@@ -51,6 +52,7 @@ const navIcons: Record<string, 'home' | 'notes' | 'categories' | 'tags' | 'archi
   }
 
   .dock {
+    position: relative;
     pointer-events: auto;
     display: inline-flex;
     align-items: center;
@@ -62,6 +64,39 @@ const navIcons: Record<string, 'home' | 'notes' | 'categories' | 'tags' | 'archi
     box-shadow: var(--dock-shadow);
     -webkit-backdrop-filter: blur(20px) saturate(180%);
     backdrop-filter: blur(20px) saturate(180%);
+  }
+
+  /* Sliding shared active pill + Ginkgo Gold dot */
+  .dock-indicator {
+    position: absolute;
+    top: 0.38rem;
+    left: 0;
+    width: 2.45rem;
+    height: 2.45rem;
+    border-radius: 999px;
+    background: var(--dock-active);
+    pointer-events: none;
+    opacity: 0;
+    transform: translateX(var(--ind-x, 0px));
+    transition:
+      transform 0.34s cubic-bezier(0.22, 1, 0.36, 1),
+      opacity 0.2s ease;
+  }
+
+  .dock-indicator::after {
+    content: '';
+    position: absolute;
+    bottom: 0.2rem;
+    left: 50%;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--ginkgo);
+    transform: translateX(-50%);
+  }
+
+  .dock-indicator[data-ready='true'] {
+    opacity: 1;
   }
 
   .dock-sep {
@@ -76,6 +111,7 @@ const navIcons: Record<string, 'home' | 'notes' | 'categories' | 'tags' | 'archi
     --dock-scale: 1;
     --dock-lift: 0px;
     position: relative;
+    z-index: 1;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -112,22 +148,8 @@ const navIcons: Record<string, 'home' | 'notes' | 'categories' | 'tags' | 'archi
 
   .dock :global(.dock-item[aria-current='page']) {
     color: var(--ink);
-    background: var(--dock-active);
   }
 
-  .dock :global(.dock-item[aria-current='page']::after) {
-    content: '';
-    position: absolute;
-    bottom: 0.2rem;
-    left: 50%;
-    width: 4px;
-    height: 4px;
-    border-radius: 50%;
-    background: var(--ginkgo);
-    transform: translateX(-50%);
-  }
-
-  /* Floating tooltip pill above each dock item */
   @media (hover: hover) {
     .dock :global(.dock-item[data-label]::before) {
       content: attr(data-label);
@@ -164,6 +186,12 @@ const navIcons: Record<string, 'home' | 'notes' | 'categories' | 'tags' | 'archi
       padding: 0.3rem 0.38rem;
     }
 
+    .dock-indicator {
+      top: 0.3rem;
+      width: 2.25rem;
+      height: 2.25rem;
+    }
+
     .dock :global(.dock-item) {
       width: 2.25rem;
       height: 2.25rem;
@@ -178,17 +206,47 @@ const navIcons: Record<string, 'home' | 'notes' | 'categories' | 'tags' | 'archi
 </style>
 
 <script>
-  document.addEventListener('astro:page-load', () => {
+  function syncDockIndicator(instant = false): void {
+    const dock = document.getElementById('floating-dock');
+    const indicator = document.getElementById('dock-indicator');
+    if (!dock || !indicator) return;
+
     const path = window.location.pathname;
-    document.querySelectorAll<HTMLAnchorElement>('[data-dock-link]').forEach((a) => {
+    let activeEl: HTMLAnchorElement | null = null;
+    dock.querySelectorAll<HTMLAnchorElement>('[data-dock-link]').forEach((a) => {
       const href = a.getAttribute('href') || '';
       const active = href === '/' ? path === '/' : path.startsWith(href);
-      if (active) a.setAttribute('aria-current', 'page');
-      else a.removeAttribute('aria-current');
+      if (active) {
+        a.setAttribute('aria-current', 'page');
+        activeEl = a;
+      } else {
+        a.removeAttribute('aria-current');
+      }
     });
-  });
 
-  // Magnetic neighbor-scale interaction (desktop fine pointer + no reduced motion)
+    if (!activeEl) {
+      indicator.removeAttribute('data-ready');
+      return;
+    }
+
+    const x = (activeEl as HTMLElement).offsetLeft;
+    if (instant) {
+      indicator.style.transition = 'none';
+      indicator.style.setProperty('--ind-x', `${x}px`);
+      indicator.setAttribute('data-ready', 'true');
+      void indicator.offsetWidth;
+      indicator.style.transition = '';
+    } else {
+      indicator.style.setProperty('--ind-x', `${x}px`);
+      indicator.setAttribute('data-ready', 'true');
+    }
+  }
+
+  syncDockIndicator(true);
+  document.addEventListener('astro:page-load', () => syncDockIndicator(false));
+  window.addEventListener('resize', () => syncDockIndicator(true));
+
+  // Magnetic neighbor-scale interaction
   (function () {
     const win = window as Window & { __ginkgoDockInit?: boolean };
     if (win.__ginkgoDockInit) return;
@@ -215,7 +273,6 @@ const navIcons: Record<string, 'home' | 'notes' | 'categories' | 'tags' | 'archi
           item.style.setProperty('--dock-lift', '0px');
           return;
         }
-        // Smooth cosine falloff for organic neighbor wave
         const t = Math.cos((dist / maxDist) * (Math.PI / 2));
         const scale = 1 + t * 0.24;
         const lift = -(t * 5.5);

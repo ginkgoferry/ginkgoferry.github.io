@@ -116,6 +116,30 @@ test('table and code plugins add the expected interaction wrappers', () => {
   assert.equal(tree.children[1].children[2].children[0].value, 'cpp');
 });
 
+test('pre-wrap renders optional code title metadata alongside language badge', () => {
+  const tree = {
+    type: 'root',
+    children: [
+      {
+        type: 'element',
+        tagName: 'pre',
+        properties: { dataLanguage: 'c', dataTitle: 'monitor.c' },
+        children: [{
+          type: 'element',
+          tagName: 'code',
+          properties: {},
+          children: [{ type: 'text', value: 'void enter() {}' }],
+        }],
+      },
+    ],
+  };
+
+  rehypePreWrap()(tree);
+  assert.deepEqual(tree.children[0].properties.className, ['pre-wrap', 'has-title']);
+  assert.equal(tree.children[0].children[3].properties.className[0], 'code-title');
+  assert.equal(tree.children[0].children[3].children[0].value, 'monitor.c');
+});
+
 test('pre-wrap converts mermaid blocks into lazy mermaid-wrap figures', () => {
   const tree = {
     type: 'root',

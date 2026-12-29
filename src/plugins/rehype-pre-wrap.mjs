@@ -83,13 +83,19 @@ function walk(node) {
         continue;
       }
 
+      const title =
+        typeof child.properties?.dataTitle === 'string'
+          ? child.properties.dataTitle.trim()
+          : '';
+
       node.children[i] = {
         type: 'element',
         tagName: 'div',
-        properties: { className: ['pre-wrap'] },
+        properties: {
+          className: title ? ['pre-wrap', 'has-title'] : ['pre-wrap'],
+        },
         children: [
           child,
-          // 复制按钮挂在不裁剪的外层上，随 .pre-wrap hover 显形
           {
             type: 'element',
             tagName: 'button',
@@ -100,13 +106,20 @@ function walk(node) {
             },
             children: [{ type: 'text', value: 'copy' }],
           },
-          // 语言小纸条：探出代码纸下缘（CSS 定位），不影响复制
           ...(lang
             ? [{
                 type: 'element',
                 tagName: 'span',
                 properties: { className: ['code-lang'], ariaHidden: true },
                 children: [{ type: 'text', value: lang }],
+              }]
+            : []),
+          ...(title
+            ? [{
+                type: 'element',
+                tagName: 'span',
+                properties: { className: ['code-title'] },
+                children: [{ type: 'text', value: title }],
               }]
             : []),
         ],

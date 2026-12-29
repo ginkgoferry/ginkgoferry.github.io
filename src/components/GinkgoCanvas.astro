@@ -4,12 +4,42 @@
 // masked softly away from the center reading column, then rests at 0% CPU.
 ---
 
+<div class="ambient-top-glow" aria-hidden="true" transition:persist="ambient-top-glow"></div>
 <div class="cursor-glow" id="cursor-glow" aria-hidden="true" transition:persist="cursor-glow"></div>
 <div class="ginkgo-canvas-wrap" aria-hidden="true" transition:persist="ginkgo-canvas">
   <canvas id="ginkgo-canvas"></canvas>
 </div>
 
 <style>
+  /* Subtle dark-mode top atmospheric glow (linear.app / rauno.me) */
+  .ambient-top-glow {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 22rem;
+    z-index: -2;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.45s ease;
+    background: radial-gradient(
+      ellipse 70% 100% at 50% -15%,
+      rgba(230, 184, 76, 0.085),
+      rgba(116, 189, 183, 0.032) 48%,
+      transparent 100%
+    );
+  }
+
+  :global(:root[data-theme='dark']) .ambient-top-glow {
+    opacity: 1;
+  }
+
+  @media print {
+    .ambient-top-glow {
+      display: none !important;
+    }
+  }
+
   .cursor-glow {
     position: fixed;
     inset: 0;

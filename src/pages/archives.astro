@@ -37,7 +37,8 @@ const years = [...byYear.keys()].sort((a, b) => b - a);
   {
     years.map((year) => (
       <section class="year-group">
-        <h2>{year}</h2>
+        <span class="year-watermark" aria-hidden="true">{year}</span>
+        <h2 class="sr-only">{year}</h2>
         <ul class="archive-list">
           {byYear.get(year)!.map((post) => (
             <li>
@@ -57,15 +58,30 @@ const years = [...byYear.keys()].sort((a, b) => b - a);
 
 <style>
   .year-group {
-    margin-top: 2.5rem;
+    position: relative;
+    margin-top: 4.5rem;
+    padding-top: 1.4rem;
   }
 
-  h2 {
+  .year-group:first-of-type {
+    margin-top: 3.5rem;
+  }
+
+  /* Oversized hollow serif year watermark inspired by antfu.me */
+  .year-watermark {
+    position: absolute;
+    top: -2.4rem;
+    left: -1.1rem;
+    z-index: -1;
     font-family: var(--font-display);
-    font-size: 1.55rem;
+    font-size: clamp(5rem, 11vw, 7.5rem);
     font-weight: 500;
-    color: var(--ginkgo-text);
-    margin-bottom: 0.75rem;
+    line-height: 1;
+    letter-spacing: -0.04em;
+    color: transparent;
+    -webkit-text-stroke: 1.25px color-mix(in srgb, var(--ink-faint) 34%, transparent);
+    user-select: none;
+    pointer-events: none;
   }
 
   .archive-list {
@@ -91,8 +107,8 @@ const years = [...byYear.keys()].sort((a, b) => b - a);
     align-items: baseline;
     justify-content: space-between;
     gap: 1rem;
-    padding: 0.85rem 0.4rem;
-    margin-inline: -0.4rem;
+    padding: 0.9rem 0.45rem;
+    margin-inline: -0.45rem;
     border-radius: var(--radius-sm);
     text-decoration: none;
     color: var(--ink);
@@ -109,5 +125,12 @@ const years = [...byYear.keys()].sort((a, b) => b - a);
   .date {
     flex: none;
     font-size: 0.8rem;
+  }
+
+  @media (max-width: 600px) {
+    .year-watermark {
+      left: -0.25rem;
+      top: -1.85rem;
+    }
   }
 </style>
