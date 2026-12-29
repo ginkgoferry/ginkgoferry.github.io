@@ -8,19 +8,16 @@ interface Props {
 
 const { lang = 'zh-CN' } = Astro.props;
 const giscusLang = giscusLanguage(lang);
-
-// repo 留空 = 关闭评论，整个组件不渲染任何东西
 const enabled = Boolean(GISCUS.repo);
 
-// 自定义主题：public/ 下的两个 css（纸面/黑板），giscus 要求绝对 URL
 const themeLight = new URL('giscus-light.css', Astro.site).href;
 const themeDark = new URL('giscus-dark.css', Astro.site).href;
 ---
 
 {
   enabled && (
-    <section class="comments">
-      <h2 class="title-squiggle">comments</h2>
+    <section class="comments" aria-labelledby="comments-title">
+      <h2 id="comments-title">Discussion</h2>
       <div
         class="giscus"
         data-repo={GISCUS.repo}
@@ -36,9 +33,8 @@ const themeDark = new URL('giscus-dark.css', Astro.site).href;
 }
 
 {
+  enabled && (
     <script>
-      // 视图切换后评论要按新文章重挂：giscus 按 pathname 映射讨论串。
-      // astro:page-load 首次加载和每次导航后都触发；重挂前先断开旧的观察器。
       let giscusTeardown: (() => void) | null = null;
       document.addEventListener('astro:page-load', () => {
         giscusTeardown?.();
@@ -46,14 +42,12 @@ const themeDark = new URL('giscus-dark.css', Astro.site).href;
 
         const found = document.querySelector<HTMLElement>('.giscus');
         if (!found) return;
-        // 守卫后重新绑定：闭包里不继承外部的控制流窄化
         const box = found;
 
-        // 自定义主题：传 css 的 URL，而不是 giscus 内置主题名
         const theme = (): string =>
           document.documentElement.dataset.theme === 'dark'
-            ? box.dataset.themeDark || ""
-            : box.dataset.themeLight || "";
+            ? box.dataset.themeDark || ''
+            : box.dataset.themeLight || '';
 
         const s = document.createElement('script');
         s.src = 'https://giscus.app/client.js';
@@ -62,7 +56,6 @@ const themeDark = new URL('giscus-dark.css', Astro.site).href;
         s.setAttribute('data-category', box.dataset.category || '');
         s.setAttribute('data-category-id', box.dataset.categoryId || '');
         s.setAttribute('data-mapping', 'pathname');
-        // 只复用 pathname 完全一致的讨论，避免相似文章标题误串评论。
         s.setAttribute('data-strict', '1');
         s.setAttribute('data-reactions-enabled', '1');
         s.setAttribute('data-emit-metadata', '0');
@@ -73,8 +66,7 @@ const themeDark = new URL('giscus-dark.css', Astro.site).href;
         s.async = true;
         box.appendChild(s);
 
-        // 切换黑板/纸面主题时，通知 giscus iframe 跟着换
-        const observer = new MutationObserver(() => {
+        const syncTheme = () => {
           const frame = box.querySelector<HTMLIFrameElement>('iframe.giscus-frame');
           if (frame) {
             frame.contentWindow?.postMessage(
@@ -82,25 +74,35 @@ const themeDark = new URL('giscus-dark.css', Astro.site).href;
               'https://giscus.app',
             );
           }
-        });
+        };
+
+        const observer = new MutationObserver(syncTheme);
         observer.observe(document.documentElement, {
           attributes: true,
           attributeFilter: ['data-theme'],
         });
+        window.addEventListener('site:theme-change', syncTheme);
 
-        giscusTeardown = () => observer.disconnect();
+        giscusTeardown = () => {
+          observer.disconnect();
+          window.removeEventListener('site:theme-change', syncTheme);
+        };
       });
     </script>
+  )
 }
 
 <style>
   .comments {
-    margin-top: 4rem;
+    margin-top: 3.5rem;
+    padding-top: 1.75rem;
+    border-top: 1px solid var(--line);
   }
 
   h2 {
-    font-size: 1.3rem;
-    margin: 0 0 1.5rem;
-    --title-squiggle-offset: 0.5rem;
+    margin: 0 0 1.25rem;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--ink-faint);
   }
 </style>

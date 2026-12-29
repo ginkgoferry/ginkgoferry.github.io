@@ -1,6 +1,5 @@
 <script>
-  // 按需加载 Mermaid：只有页面存在 [data-mermaid] 时才动态拉取独立 chunk，
-  // 亮/暗主题切换时自动按纸面/黑板配色重绘，并使用手绘风 look: 'handDrawn'。
+  // Crisp technical Mermaid diagrams synced to Ginkgo Monograph light/dark tokens.
   let mermaidModulePromise: Promise<typeof import('mermaid')> | null = null;
   let renderSeq = 0;
 
@@ -14,40 +13,40 @@
     return {
       startOnLoad: false,
       securityLevel: 'strict' as const,
-      look: 'handDrawn' as const,
+      look: 'classic' as const,
       theme: 'base' as const,
       themeVariables: dark
         ? {
-            background: '#2a3831',
-            primaryColor: '#32433a',
-            primaryTextColor: '#e9e5d8',
-            primaryBorderColor: '#82b8c6',
-            secondaryColor: '#24312b',
-            tertiaryColor: '#24312b',
-            lineColor: '#b9b5a8',
-            textColor: '#e9e5d8',
-            mainBkg: '#32433a',
-            nodeBorder: '#82b8c6',
-            clusterBkg: '#24312b',
-            clusterBorder: '#55655c',
-            edgeLabelBackground: '#24312b',
-            fontFamily: "'LXGW WenKai', 'Kaiti SC', 'STKaiti', 'KaiTi', serif",
+            background: '#18201e',
+            primaryColor: '#1f2b28',
+            primaryTextColor: '#e7edea',
+            primaryBorderColor: '#6fb8b3',
+            secondaryColor: '#171e1c',
+            tertiaryColor: '#171e1c',
+            lineColor: '#8d9e99',
+            textColor: '#e7edea',
+            mainBkg: '#1f2b28',
+            nodeBorder: '#6fb8b3',
+            clusterBkg: '#141a19',
+            clusterBorder: '#374642',
+            edgeLabelBackground: '#18201e',
+            fontFamily: "'IBM Plex Sans', 'PingFang SC', 'Noto Sans SC', sans-serif",
           }
         : {
-            background: '#fffdf6',
-            primaryColor: '#faf6ec',
-            primaryTextColor: '#3a3226',
-            primaryBorderColor: '#33707e',
-            secondaryColor: '#f1ead9',
-            tertiaryColor: '#f1ead9',
-            lineColor: '#6b6152',
-            textColor: '#3a3226',
-            mainBkg: '#faf6ec',
-            nodeBorder: '#33707e',
-            clusterBkg: '#f1ead9',
-            clusterBorder: '#b3a689',
-            edgeLabelBackground: '#faf6ec',
-            fontFamily: "'LXGW WenKai', 'Kaiti SC', 'STKaiti', 'KaiTi', serif",
+            background: '#ffffff',
+            primaryColor: '#f3f6f5',
+            primaryTextColor: '#171f1d',
+            primaryBorderColor: '#265d5a',
+            secondaryColor: '#fcfdfc',
+            tertiaryColor: '#f3f6f5',
+            lineColor: '#5c6b67',
+            textColor: '#171f1d',
+            mainBkg: '#f3f6f5',
+            nodeBorder: '#265d5a',
+            clusterBkg: '#fcfdfc',
+            clusterBorder: '#c8d2cf',
+            edgeLabelBackground: '#ffffff',
+            fontFamily: "'IBM Plex Sans', 'PingFang SC', 'Noto Sans SC', sans-serif",
           },
     };
   }
@@ -72,7 +71,6 @@
         bindFunctions?.(stage);
         block.dataset.mermaidRendered = 'true';
       } catch {
-        // 语法错误时保留源码回退，避免整块空白
         delete block.dataset.mermaidRendered;
       }
     }

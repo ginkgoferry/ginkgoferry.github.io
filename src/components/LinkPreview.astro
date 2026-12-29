@@ -1,0 +1,228 @@
+---
+// Hover link preview card for internal post links (gwern.net / jzhao.xyz).
+---
+
+<div
+  id="link-preview"
+  class="link-preview"
+  role="tooltip"
+  aria-hidden="true"
+  transition:persist="link-preview"
+>
+  <div class="lp-top">
+    <span class="lp-cat" data-lp-cat hidden></span>
+    <span class="lp-date mono" data-lp-date></span>
+  </div>
+  <p class="lp-title" data-lp-title></p>
+  <p class="lp-desc" data-lp-desc></p>
+</div>
+
+<style>
+  .link-preview {
+    position: fixed;
+    top: 0;
+    left: 0;
+    z-index: 95;
+    width: min(21rem, calc(100vw - 2rem));
+    padding: 0.9rem 1.05rem;
+    border: 1px solid var(--dock-border);
+    border-radius: var(--radius-md);
+    background: var(--dock-bg);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+    box-shadow: var(--shadow-lg);
+    pointer-events: none;
+    opacity: 0;
+    transform: translate3d(var(--lp-x, 0px), var(--lp-y, 0px), 0) scale(0.97);
+    transition:
+      opacity 0.16s ease,
+      transform 0.2s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .link-preview[data-open='true'] {
+    opacity: 1;
+    transform: translate3d(var(--lp-x, 0px), var(--lp-y, 0px), 0) scale(1);
+  }
+
+  .lp-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+    margin-bottom: 0.4rem;
+    font-size: 0.74rem;
+  }
+
+  .lp-cat {
+    color: var(--teal-text);
+    font-weight: 550;
+  }
+
+  .lp-cat[hidden] {
+    display: none;
+  }
+
+  .lp-date {
+    color: var(--ink-faint);
+  }
+
+  .lp-title {
+    margin: 0;
+    font-size: 0.92rem;
+    font-weight: 600;
+    line-height: 1.38;
+    color: var(--ink);
+  }
+
+  .lp-desc {
+    display: -webkit-box;
+    margin: 0.35rem 0 0;
+    overflow: hidden;
+    font-size: 0.82rem;
+    line-height: 1.55;
+    color: var(--ink-soft);
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  @media (hover: none), print {
+    .link-preview {
+      display: none !important;
+    }
+  }
+</style>
+
+<script>
+  interface PreviewEntry {
+    url: string;
+    title: string;
+    description: string;
+    category: string | null;
+    date: string;
+  }
+
+  (function () {
+    const win = window as Window & { __ginkgoLinkPreviewInit?: boolean };
+    if (win.__ginkgoLinkPreviewInit) return;
+    win.__ginkgoLinkPreviewInit = true;
+
+    const card = document.getElementById('link-preview');
+    if (!card) return;
+    const catEl = card.querySelector<HTMLElement>('[data-lp-cat]');
+    const dateEl = card.querySelector<HTMLElement>('[data-lp-date]');
+    const titleEl = card.querySelector<HTMLElement>('[data-lp-title]');
+    const descEl = card.querySelector<HTMLElement>('[data-lp-desc]');
+    if (!catEl || !dateEl || !titleEl || !descEl) return;
+
+    const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+    let indexMap: Map<string, PreviewEntry> | null = null;
+    let indexPromise: Promise<Map<string, PreviewEntry>> | null = null;
+    let hoverTimer = 0;
+    let currentLink: HTMLAnchorElement | null = null;
+
+    function normalizePath(href: string): string {
+      try {
+        const u = new URL(href, window.location.origin);
+        return decodeURIComponent(u.pathname).replace(/\/+$/, '') || '/';
+      } catch {
+        return href;
+      }
+    }
+
+    async function getIndex(): Promise<Map<string, PreviewEntry>> {
+      if (indexMap) return indexMap;
+      if (indexPromise) return indexPromise;
+      indexPromise = fetch('/search-index.json')
+        .then((r) => (r.ok ? r.json() : Promise.reject()))
+        .then((entries: PreviewEntry[]) => {
+          const map = new Map<string, PreviewEntry>();
+          for (const e of entries) map.set(normalizePath(e.url), e);
+          indexMap = map;
+          return map;
+        })
+        .catch(() => {
+          indexPromise = null;
+          return new Map<string, PreviewEntry>();
+        });
+      return indexPromise;
+    }
+
+    function hide() {
+      window.clearTimeout(hoverTimer);
+      currentLink = null;
+      card?.removeAttribute('data-open');
+      card?.setAttribute('aria-hidden', 'true');
+    }
+
+    function positionCard(link: HTMLElement) {
+      if (!card) return;
+      const rect = link.getBoundingClientRect();
+      const cardW = card.offsetWidth || 336;
+      const cardH = card.offsetHeight || 120;
+      const pad = 12;
+
+      let x = rect.left + rect.width / 2 - cardW / 2;
+      x = Math.max(pad, Math.min(window.innerWidth - cardW - pad, x));
+
+      let y = rect.top - cardH - 10;
+      if (y < pad) y = rect.bottom + 10;
+      y = Math.max(pad, Math.min(window.innerHeight - cardH - pad, y));
+
+      card.style.setProperty('--lp-x', `${Math.round(x)}px`);
+      card.style.setProperty('--lp-y', `${Math.round(y)}px`);
+    }
+
+    function isPreviewTarget(el: Element | null): HTMLAnchorElement | null {
+      if (!el) return null;
+      const a = el.closest<HTMLAnchorElement>('a[href]');
+      if (!a) return null;
+      // Only preview compact links (archives, related posts, pager, prose), not full PostCards that already show descriptions
+      if (!a.closest('.archive-list, .related, .pager, .prose')) return null;
+      const path = normalizePath(a.href);
+      if (!path.startsWith('/posts/') || path === '/posts') return null;
+      if (path === normalizePath(window.location.href)) return null;
+      return a;
+    }
+
+    document.addEventListener('pointerover', (e) => {
+      if (!finePointer.matches) return;
+      const target = isPreviewTarget(e.target instanceof Element ? e.target : null);
+      if (!target || target === currentLink) return;
+
+      hide();
+      currentLink = target;
+      hoverTimer = window.setTimeout(async () => {
+        if (currentLink !== target) return;
+        const map = await getIndex();
+        if (currentLink !== target) return;
+        const entry = map.get(normalizePath(target.href));
+        if (!entry) return;
+
+        if (entry.category) {
+          catEl.textContent = entry.category;
+          catEl.hidden = false;
+        } else {
+          catEl.hidden = true;
+        }
+        dateEl.textContent = entry.date;
+        titleEl.textContent = entry.title;
+        descEl.textContent = entry.description;
+
+        positionCard(target);
+        card.setAttribute('data-open', 'true');
+        card.setAttribute('aria-hidden', 'false');
+      }, 240);
+    });
+
+    document.addEventListener('pointerout', (e) => {
+      if (!currentLink) return;
+      const related = e.relatedTarget instanceof Element ? e.relatedTarget : null;
+      if (related && currentLink.contains(related)) return;
+      hide();
+    });
+
+    window.addEventListener('scroll', hide, { passive: true });
+    document.addEventListener('click', hide);
+    document.addEventListener('astro:before-swap', hide);
+  })();
+</script>

@@ -1,6 +1,5 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import RightRail from '../components/RightRail.astro';
 import FormattedDate from '../components/FormattedDate.astro';
 import { getSortedPosts, siteDateString } from '../utils/posts';
 import { postPath } from '../utils/urls';
@@ -19,101 +18,96 @@ const years = [...byYear.keys()].sort((a, b) => b - a);
 ---
 
 <BaseLayout
-  title="archives"
-  description="Browse every notebook entry in reverse chronological order."
+  title="Archives"
+  description="Browse every note in reverse chronological order."
 >
-  <h1><span class="underline-rough">archives</span></h1>
-  <p class="muted count">
-    bound by year · {posts.length} {posts.length === 1 ? 'page' : 'pages'}
-  </p>
+  <header class="page-header">
+    <h1>Archives</h1>
+    <p class="page-sub mono">
+      {posts.length} {posts.length === 1 ? 'note' : 'notes'} indexed by year
+    </p>
+  </header>
 
   {
     posts.length === 0 && (
-      <p class="muted empty">The archive is waiting for its first page.</p>
+      <p class="muted">No notes archived yet.</p>
     )
   }
 
   {
     years.map((year) => (
-      <section>
+      <section class="year-group">
         <h2>{year}</h2>
-        <ul class="timeline">
+        <ul class="archive-list">
           {byYear.get(year)!.map((post) => (
             <li>
-              <span class="faint date">
-                <FormattedDate date={post.data.pubDate} compact />
-              </span>
-              <a href={postPath(post.id)}>{post.data.title}</a>
+              <a href={postPath(post.id)}>
+                <span class="title">{post.data.title}</span>
+                <span class="date mono faint">
+                  <FormattedDate date={post.data.pubDate} compact />
+                </span>
+              </a>
             </li>
           ))}
         </ul>
       </section>
     ))
   }
-
-  <Fragment slot="rail">
-    <RightRail />
-  </Fragment>
 </BaseLayout>
 
 <style>
-  .count {
-    margin: 1rem 0 0;
-  }
-
-  .empty {
-    margin-top: 2rem;
-  }
-
-  section {
-    margin-top: 3rem;
+  .year-group {
+    margin-top: 2.5rem;
   }
 
   h2 {
-    display: inline-block;
-    font-size: 1.3rem;
-    color: var(--blue-text);
+    font-family: var(--font-display);
+    font-size: 1.55rem;
+    font-weight: 500;
+    color: var(--ginkgo-text);
+    margin-bottom: 0.75rem;
   }
 
-  /* 装订线：左侧虚线 + 手绘圆点 */
-  .timeline {
+  .archive-list {
     list-style: none;
-    margin: 1.25rem 0 0;
-    padding: 0 0 0 1.5rem;
-    border-left: 2px dashed var(--line-strong);
+    margin: 0;
+    padding: 0;
+    border-top: 1px solid var(--line);
   }
 
-  .timeline li {
-    position: relative;
+  .archive-list li {
+    border-bottom: 1px solid var(--line);
+    transition: opacity 0.2s ease;
+  }
+
+  @media (hover: hover) {
+    .archive-list:has(li:hover) li:not(:hover) {
+      opacity: 0.45;
+    }
+  }
+
+  .archive-list a {
     display: flex;
-    flex-wrap: wrap;
     align-items: baseline;
-    gap: 0.35rem 1rem;
-  }
-
-  .timeline li + li {
-    margin-top: 0.9rem;
-  }
-
-  .timeline li::before {
-    content: '';
-    position: absolute;
-    left: calc(-1.5rem - 6px);
-    top: 0.62em;
-    width: 9px;
-    height: 9px;
-    background: var(--paper);
-    border: 2px solid var(--red);
-    border-radius: 60% 40% 55% 45% / 45% 55% 40% 60%;
-  }
-
-  .timeline a {
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 0.85rem 0.4rem;
+    margin-inline: -0.4rem;
+    border-radius: var(--radius-sm);
     text-decoration: none;
+    color: var(--ink);
   }
 
-  .timeline a:hover {
-    color: var(--red-text);
-    text-decoration: underline;
-    text-decoration-style: wavy;
+  .archive-list a:hover {
+    color: var(--ginkgo-text);
+  }
+
+  .title {
+    font-weight: 500;
+  }
+
+  .date {
+    flex: none;
+    font-size: 0.8rem;
   }
 </style>

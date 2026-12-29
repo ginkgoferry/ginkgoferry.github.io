@@ -1,0 +1,247 @@
+---
+// Floating frosted-glass Dock with macOS-inspired magnetic neighbor scaling (rauno.me).
+import Icon from './Icon.astro';
+import SearchModal from './SearchModal.astro';
+import ThemeToggle from './ThemeToggle.astro';
+import { NAV_LINKS } from '../consts';
+
+const path = Astro.url.pathname;
+const isActive = (href: string) =>
+  href === '/' ? path === '/' : path.startsWith(href);
+
+const navIcons: Record<string, 'home' | 'notes' | 'categories' | 'tags' | 'archives'> = {
+  '/': 'home',
+  '/posts/': 'notes',
+  '/categories/': 'categories',
+  '/tags/': 'tags',
+  '/archives/': 'archives',
+};
+---
+
+<nav class="dock-shell" aria-label="Site navigation" transition:persist="dock">
+  <div class="dock" id="floating-dock">
+    {
+      NAV_LINKS.map((link) => (
+        <a
+          href={link.href}
+          class="dock-item"
+          data-dock-link
+          data-label={link.label}
+          aria-label={link.label}
+          aria-current={isActive(link.href) ? 'page' : undefined}
+        >
+          <Icon name={navIcons[link.href] ?? 'notes'} />
+        </a>
+      ))
+    }
+    <span class="dock-sep" aria-hidden="true"></span>
+    <SearchModal />
+    <ThemeToggle />
+  </div>
+</nav>
+
+<style>
+  .dock-shell {
+    position: fixed;
+    left: 50%;
+    bottom: max(1.25rem, env(safe-area-inset-bottom));
+    transform: translateX(-50%);
+    z-index: 80;
+    pointer-events: none;
+  }
+
+  .dock {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.28rem;
+    padding: 0.38rem 0.5rem;
+    border-radius: 999px;
+    background: var(--dock-bg);
+    border: 1px solid var(--dock-border);
+    box-shadow: var(--dock-shadow);
+    -webkit-backdrop-filter: blur(20px) saturate(180%);
+    backdrop-filter: blur(20px) saturate(180%);
+  }
+
+  .dock-sep {
+    width: 1px;
+    height: 1.25rem;
+    margin-inline: 0.2rem;
+    background: var(--line-strong);
+    opacity: 0.65;
+  }
+
+  .dock :global(.dock-item) {
+    --dock-scale: 1;
+    --dock-lift: 0px;
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.45rem;
+    height: 2.45rem;
+    padding: 0;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    color: var(--ink-soft);
+    font: inherit;
+    font-size: 1.02rem;
+    text-decoration: none;
+    cursor: pointer;
+    transform: translateY(var(--dock-lift)) scale(var(--dock-scale));
+    transform-origin: center bottom;
+    will-change: transform;
+    transition:
+      transform 0.18s cubic-bezier(0.22, 1, 0.36, 1),
+      color 0.16s ease,
+      background-color 0.16s ease;
+  }
+
+  .dock :global(.dock-item:hover),
+  .dock :global(.dock-item:focus-visible) {
+    color: var(--ink);
+    background: var(--dock-hover);
+    text-decoration: none;
+  }
+
+  .dock :global(.dock-item:active) {
+    transform: translateY(0) scale(0.94);
+  }
+
+  .dock :global(.dock-item[aria-current='page']) {
+    color: var(--ink);
+    background: var(--dock-active);
+  }
+
+  .dock :global(.dock-item[aria-current='page']::after) {
+    content: '';
+    position: absolute;
+    bottom: 0.2rem;
+    left: 50%;
+    width: 4px;
+    height: 4px;
+    border-radius: 50%;
+    background: var(--ginkgo);
+    transform: translateX(-50%);
+  }
+
+  /* Floating tooltip pill above each dock item */
+  @media (hover: hover) {
+    .dock :global(.dock-item[data-label]::before) {
+      content: attr(data-label);
+      position: absolute;
+      bottom: calc(100% + 0.65rem);
+      left: 50%;
+      transform: translateX(-50%) translateY(4px) scale(calc(1 / var(--dock-scale)));
+      padding: 0.2rem 0.55rem;
+      border-radius: 6px;
+      background: var(--ink);
+      color: var(--bg);
+      font-family: var(--font-sans);
+      font-size: 0.72rem;
+      font-weight: 500;
+      line-height: 1.35;
+      white-space: nowrap;
+      opacity: 0;
+      pointer-events: none;
+      transition:
+        opacity 0.16s ease,
+        transform 0.18s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .dock :global(.dock-item[data-label]:hover::before),
+    .dock :global(.dock-item[data-label]:focus-visible::before) {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0) scale(calc(1 / var(--dock-scale)));
+    }
+  }
+
+  @media (max-width: 440px) {
+    .dock {
+      gap: 0.12rem;
+      padding: 0.3rem 0.38rem;
+    }
+
+    .dock :global(.dock-item) {
+      width: 2.25rem;
+      height: 2.25rem;
+    }
+  }
+
+  @media print {
+    .dock-shell {
+      display: none !important;
+    }
+  }
+</style>
+
+<script>
+  document.addEventListener('astro:page-load', () => {
+    const path = window.location.pathname;
+    document.querySelectorAll<HTMLAnchorElement>('[data-dock-link]').forEach((a) => {
+      const href = a.getAttribute('href') || '';
+      const active = href === '/' ? path === '/' : path.startsWith(href);
+      if (active) a.setAttribute('aria-current', 'page');
+      else a.removeAttribute('aria-current');
+    });
+  });
+
+  // Magnetic neighbor-scale interaction (desktop fine pointer + no reduced motion)
+  (function () {
+    const win = window as Window & { __ginkgoDockInit?: boolean };
+    if (win.__ginkgoDockInit) return;
+    win.__ginkgoDockInit = true;
+
+    const dock = document.getElementById('floating-dock');
+    if (!dock) return;
+    const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const items = () => Array.from(dock.querySelectorAll<HTMLElement>('.dock-item'));
+
+    let raf = 0;
+    let pointerX = 0;
+
+    function updateMagnification() {
+      raf = 0;
+      const maxDist = 110;
+      items().forEach((item) => {
+        const rect = item.getBoundingClientRect();
+        const center = rect.left + rect.width / 2;
+        const dist = Math.abs(pointerX - center);
+        if (dist >= maxDist) {
+          item.style.setProperty('--dock-scale', '1');
+          item.style.setProperty('--dock-lift', '0px');
+          return;
+        }
+        // Smooth cosine falloff for organic neighbor wave
+        const t = Math.cos((dist / maxDist) * (Math.PI / 2));
+        const scale = 1 + t * 0.24;
+        const lift = -(t * 5.5);
+        item.style.setProperty('--dock-scale', scale.toFixed(3));
+        item.style.setProperty('--dock-lift', `${lift.toFixed(2)}px`);
+      });
+    }
+
+    function reset() {
+      if (raf) {
+        cancelAnimationFrame(raf);
+        raf = 0;
+      }
+      items().forEach((item) => {
+        item.style.setProperty('--dock-scale', '1');
+        item.style.setProperty('--dock-lift', '0px');
+      });
+    }
+
+    dock.addEventListener('pointermove', (e) => {
+      if (!finePointer.matches || reduceMotion.matches) return;
+      pointerX = e.clientX;
+      if (!raf) raf = requestAnimationFrame(updateMagnification);
+    });
+
+    dock.addEventListener('pointerleave', reset);
+    dock.addEventListener('pointercancel', reset);
+  })();
+</script>

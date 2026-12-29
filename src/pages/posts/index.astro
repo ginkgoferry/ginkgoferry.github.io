@@ -1,57 +1,50 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import PostCard from '../../components/PostCard.astro';
-import RightRail from '../../components/RightRail.astro';
 import Pagination from '../../components/Pagination.astro';
 import { getSortedPosts, POSTS_PER_PAGE } from '../../utils/posts';
 
-const posts = await getSortedPosts();
-const lastPage = Math.max(1, Math.ceil(posts.length / POSTS_PER_PAGE));
-// 首页 = 分页的第 1 页；第 2 页起走 /posts/page/N/
+const all = await getSortedPosts();
+const lastPage = Math.max(1, Math.ceil(all.length / POSTS_PER_PAGE));
+const posts = all.slice(0, POSTS_PER_PAGE);
 const page = {
-  data: posts.slice(0, POSTS_PER_PAGE),
   currentPage: 1,
   lastPage,
-  urlPrev: undefined,
   urlNext: lastPage > 1 ? '/posts/page/2/' : undefined,
 };
 ---
 
 <BaseLayout
-  title="posts"
-  description="Browse every note in the sketchbook, from systems and software to everyday discoveries."
+  title="Notes"
+  description="Browse all technical notes on systems, concurrency, cloud computing, and machine learning."
 >
-  <h1><span class="underline-rough">posts</span></h1>
-  <p class="muted count">{posts.length} notes in total</p>
+  <header class="page-header">
+    <h1>Notes</h1>
+    <p class="page-sub mono">{all.length} {all.length === 1 ? 'entry' : 'entries'}</p>
+  </header>
 
   {
     posts.length === 0 ? (
-      <p class="muted">
-        The notebook is still empty — the first pages are being sketched. Check
-        back soon.
-      </p>
+      <p class="muted">No notes have been published yet.</p>
     ) : (
-      <div class="cards">
-        {page.data.map((post, i) => <PostCard post={post} index={i} />)}
+      <div class="entry-list">
+        {posts.map((post, i) => <PostCard post={post} index={i} />)}
       </div>
     )
   }
 
   <Pagination page={page} />
-
-  <Fragment slot="rail">
-    <RightRail />
-  </Fragment>
 </BaseLayout>
 
 <style>
-  .count {
-    margin: 1rem 0 0;
+  .entry-list {
+    display: flex;
+    flex-direction: column;
   }
 
-  .cards {
-    display: grid;
-    gap: 2.2rem;
-    margin-top: 2.5rem;
+  @media (hover: hover) {
+    .entry-list:has(.entry:hover) :global(.entry:not(:hover)) {
+      opacity: 0.45;
+    }
   }
 </style>

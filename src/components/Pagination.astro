@@ -13,20 +13,20 @@ const { page } = Astro.props;
 
 {
   page.lastPage > 1 && (
-    <nav class="pagination" aria-label="posts pages">
+    <nav class="pagination" aria-label="Notes pages">
       {
         page.urlPrev ? (
-          <a class="pg-btn wobble-a" href={page.urlPrev}>← prev</a>
+          <a class="pg-btn" href={page.urlPrev}>Previous</a>
         ) : (
           <span class="ghost" aria-hidden="true"></span>
         )
       }
-      <span class="faint">
-        page {page.currentPage} of {page.lastPage}
+      <span class="faint mono">
+        {page.currentPage} / {page.lastPage}
       </span>
       {
         page.urlNext ? (
-          <a class="pg-btn wobble-b" href={page.urlNext}>next →</a>
+          <a class="pg-btn" href={page.urlNext}>Next</a>
         ) : (
           <span class="ghost" aria-hidden="true"></span>
         )
@@ -39,25 +39,33 @@ const { page } = Astro.props;
   .pagination {
     display: flex;
     align-items: center;
-    justify-content: center;
-    gap: 1.4rem;
-    margin-top: 3.25rem;
+    justify-content: space-between;
+    gap: 1.25rem;
+    margin-top: 2.5rem;
+    padding-top: 1.5rem;
+    border-top: 1px solid var(--line);
   }
 
   .pg-btn {
     display: inline-block;
-    padding: 0.25rem 1.2rem;
-    border: 1.6px solid var(--line-strong);
-    background: var(--card);
-    box-shadow: 2px 3px 0 var(--shadow);
+    padding: 0.35rem 0.9rem;
+    border: 1px solid var(--line);
+    border-radius: var(--radius-sm);
+    background: var(--surface);
     color: var(--ink-soft);
+    font-size: 0.88rem;
     text-decoration: none;
-    transition: transform 0.15s ease, color 0.15s ease;
+    transition:
+      color 0.15s ease,
+      border-color 0.15s ease,
+      background-color 0.15s ease;
   }
 
   .pg-btn:hover {
-    color: var(--red-text);
-    transform: translateY(-2px);
+    color: var(--ink);
+    border-color: var(--line-strong);
+    background: var(--surface-hover);
+    text-decoration: none;
   }
 
   .ghost {

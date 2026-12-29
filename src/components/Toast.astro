@@ -1,0 +1,89 @@
+---
+// Sonner-inspired micro-toast floating gracefully above the Dock (emilkowal.ski).
+---
+
+<div
+  id="site-toast"
+  class="site-toast"
+  role="status"
+  aria-live="polite"
+  aria-atomic="true"
+  data-open="false"
+  transition:persist="site-toast"
+>
+  <span class="toast-dot" aria-hidden="true"></span>
+  <span class="toast-msg" data-toast-msg></span>
+</div>
+
+<style>
+  .site-toast {
+    position: fixed;
+    left: 50%;
+    bottom: calc(max(1.25rem, env(safe-area-inset-bottom)) + 3.9rem);
+    z-index: 95;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.45rem 0.95rem;
+    border-radius: 999px;
+    background: var(--ink);
+    color: var(--bg);
+    font-size: 0.8rem;
+    font-weight: 500;
+    line-height: 1.35;
+    box-shadow: var(--shadow-lg);
+    pointer-events: none;
+    opacity: 0;
+    transform: translate(-50%, 8px) scale(0.96);
+    transition:
+      opacity 0.2s ease,
+      transform 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .site-toast[data-open='true'] {
+    opacity: 1;
+    transform: translate(-50%, 0) scale(1);
+  }
+
+  .toast-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--ginkgo);
+    flex: none;
+  }
+
+  @media print {
+    .site-toast {
+      display: none !important;
+    }
+  }
+</style>
+
+<script>
+  (function () {
+    const win = window as Window & { __ginkgoToastInit?: boolean };
+    if (win.__ginkgoToastInit) return;
+    win.__ginkgoToastInit = true;
+
+    const el = document.getElementById('site-toast');
+    const msgEl = el?.querySelector<HTMLElement>('[data-toast-msg]');
+    if (!el || !msgEl) return;
+
+    let timer = 0;
+
+    window.addEventListener('site:toast', (event: Event) => {
+      const custom = event as CustomEvent<{ message?: string }>;
+      const message = custom.detail?.message;
+      if (!message) return;
+
+      window.clearTimeout(timer);
+      msgEl.textContent = message;
+      el.dataset.open = 'true';
+
+      timer = window.setTimeout(() => {
+        el.dataset.open = 'false';
+      }, 1900);
+    });
+  })();
+</script>

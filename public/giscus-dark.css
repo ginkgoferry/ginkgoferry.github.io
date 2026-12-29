@@ -1,110 +1,90 @@
-/* giscus 自定义主题 · 黑板版
-   颜色取自本站暗色设计系统（src/styles/global.css）：
-   绿黑板 + 粉笔字 + 粉笔蓝强调。与纸面版配对，主题切换时由 Comments.astro 换 URL。 */
+/* Giscus custom theme — Dark (ginkgoferry obsidian) */
 
 main {
-  /* giscus 自有变量 */
-  --primary-color: #82b8c6;
-  --secondary-color: #2a3831;
-  --tertiary-color: #24312b;
-  --primary-text-color: #e9e5d8;
-  --secondary-text-color: #b9b5a8;
-  --tertiary-text-color: #a09c8e;
-  --primary-border-color: #55655c;
-  --secondary-border-color: #3d4b44;
-  --tertiary-border-color: #3d4b44;
+  --primary-color: #74bdb7;
+  --secondary-color: #141917;
+  --tertiary-color: #0c0f0e;
+  --primary-text-color: #ecefe9;
+  --secondary-text-color: #96a49f;
+  --tertiary-text-color: #7f8f89;
+  --primary-border-color: #313d39;
+  --secondary-border-color: #1f2724;
+  --tertiary-border-color: #1f2724;
 
-  /* GitHub Primer 变量（giscus 内部组件读这些） */
-  --color-scale-black: #1d2823;
-  --color-scale-white: #e9e5d8;
+  --color-scale-black: #0c0f0e;
+  --color-scale-white: #ecefe9;
 
-  --color-canvas-default: #24312b;
-  --color-canvas-subtle: #2a3831;
-  --color-canvas-overlay: #2a3831;
+  --color-canvas-default: #0c0f0e;
+  --color-canvas-subtle: #141917;
+  --color-canvas-overlay: #151b19;
 
-  --color-neutral-muted: rgba(233, 229, 216, 0.14);
-  --color-neutral-subtle: rgba(233, 229, 216, 0.06);
+  --color-neutral-muted: rgba(236, 239, 233, 0.12);
+  --color-neutral-subtle: rgba(236, 239, 233, 0.055);
 
-  --color-accent-fg: #82b8c6;
-  --color-accent-emphasis: #82b8c6;
-  --color-accent-muted: rgba(130, 184, 198, 0.4);
-  --color-accent-subtle: rgba(130, 184, 198, 0.12);
+  --color-accent-fg: #8accc7;
+  --color-accent-emphasis: #74bdb7;
+  --color-accent-muted: rgba(116, 189, 183, 0.35);
+  --color-accent-subtle: rgba(116, 189, 183, 0.12);
 
-  --color-success-fg: #a4bd86;
-  --color-success-emphasis: #a4bd86;
-  --color-success-muted: rgba(164, 189, 134, 0.4);
-  --color-success-subtle: rgba(164, 189, 134, 0.12);
+  --color-success-fg: #6ec49c;
+  --color-success-emphasis: #6ec49c;
+  --color-success-muted: rgba(110, 196, 156, 0.35);
+  --color-success-subtle: rgba(110, 196, 156, 0.12);
 
-  --color-attention-fg: #e2c07c;
-  --color-attention-emphasis: #e2c07c;
-  --color-attention-muted: rgba(226, 192, 124, 0.4);
-  --color-attention-subtle: rgba(226, 192, 124, 0.12);
+  --color-attention-fg: #ecc66a;
+  --color-attention-emphasis: #e6b84c;
+  --color-attention-muted: rgba(230, 184, 76, 0.35);
+  --color-attention-subtle: rgba(230, 184, 76, 0.14);
 
-  --color-danger-fg: #e08a6d;
-  --color-danger-emphasis: #e08a6d;
-  --color-danger-muted: rgba(224, 138, 109, 0.4);
-  --color-danger-subtle: rgba(224, 138, 109, 0.12);
+  --color-danger-fg: #e37e73;
+  --color-danger-emphasis: #e37e73;
+  --color-danger-muted: rgba(227, 126, 115, 0.35);
+  --color-danger-subtle: rgba(227, 126, 115, 0.12);
 
-  --color-fg-default: #e9e5d8;
-  --color-fg-muted: #b9b5a8;
-  --color-fg-subtle: #a09c8e;
+  --color-fg-default: #ecefe9;
+  --color-fg-muted: #96a49f;
+  --color-fg-subtle: #7f8f89;
 
-  --color-border-default: #3d4b44;
-  --color-border-muted: #3d4b44;
-  --color-border-subtle: #33413a;
+  --color-border-default: #1f2724;
+  --color-border-muted: #1f2724;
+  --color-border-subtle: #19201d;
 
-  --color-primer-shadow-focus: 0 0 0 3px rgba(130, 184, 198, 0.3);
-  --color-primer-shadow-inset: inset 0 1px 0 rgba(0, 0, 0, 0.2);
+  --color-primer-shadow-focus: 0 0 0 3px rgba(230, 184, 76, 0.25);
+  --color-primer-shadow-inset: inset 0 1px 0 rgba(0, 0, 0, 0.25);
 
-  /* 按钮 */
-  --color-btn-bg: #2a3831;
-  --color-btn-border: #3d4b44;
-  --color-btn-text: #e9e5d8;
-  --color-btn-hover-bg: #33413a;
-  --color-btn-hover-border: #55655c;
-  --color-btn-active-bg: #384740;
-  --color-btn-active-border: #55655c;
-  --color-btn-selected-bg: #384740;
-  --color-btn-counter-bg: #3d4b44;
+  --color-btn-bg: #151b19;
+  --color-btn-border: #1f2724;
+  --color-btn-text: #ecefe9;
+  --color-btn-hover-bg: #1c2421;
+  --color-btn-hover-border: #313d39;
+  --color-btn-active-bg: #222b28;
+  --color-btn-active-border: #313d39;
+  --color-btn-selected-bg: #222b28;
+  --color-btn-counter-bg: #1f2724;
 
-  --color-btn-primary-bg: #5e96a4;
-  --color-btn-primary-border: rgba(233, 229, 216, 0.15);
-  --color-btn-primary-text: #1d2823;
-  --color-btn-primary-hover-bg: #82b8c6;
-  --color-btn-primary-disabled-bg: rgba(130, 184, 198, 0.4);
+  --color-btn-primary-bg: #e6b84c;
+  --color-btn-primary-border: rgba(236, 239, 233, 0.12);
+  --color-btn-primary-text: #0c0f0e;
+  --color-btn-primary-hover-bg: #ecc66a;
+  --color-btn-primary-disabled-bg: rgba(230, 184, 76, 0.4);
   --color-btn-primary-disabled-border: transparent;
-  --color-btn-primary-disabled-text: rgba(29, 40, 35, 0.7);
+  --color-btn-primary-disabled-text: rgba(12, 15, 14, 0.7);
 
-  /* 输入框 / 标签 / 代码 / 提示条 */
-  --color-input-disabled-bg: rgba(233, 229, 216, 0.05);
-  --color-label-border: #3d4b44;
-  --color-label-bg: #2a3831;
-  --color-label-text: #b9b5a8;
-  --color-markdown-code-bg: rgba(233, 229, 216, 0.1);
-  --color-checks-dropdown-text: #b9b5a8;
+  --color-input-disabled-bg: rgba(236, 239, 233, 0.04);
+  --color-label-border: #1f2724;
+  --color-label-bg: #151b19;
+  --color-label-text: #96a49f;
+  --color-markdown-code-bg: rgba(236, 239, 233, 0.08);
+  --color-checks-dropdown-text: #96a49f;
 
-  --color-alert-info-bg: rgba(130, 184, 198, 0.12);
-  --color-alert-info-border: rgba(130, 184, 198, 0.4);
-  --color-alert-info-text: #82b8c6;
-  --color-alert-warn-bg: rgba(226, 192, 124, 0.12);
-  --color-alert-warn-border: rgba(226, 192, 124, 0.4);
-  --color-alert-warn-text: #e2c07c;
-  --color-alert-error-bg: rgba(224, 138, 109, 0.12);
-  --color-alert-error-border: rgba(224, 138, 109, 0.4);
-  --color-alert-error-text: #e08a6d;
+  --color-segmented-control-button-bg: #151b19;
+  --color-segmented-control-button-selected-border: #313d39;
 
-  --color-segmented-control-button-bg: #2a3831;
-  --color-segmented-control-button-selected-border: #55655c;
-
-  /* 表情回应气泡 */
-  --color-social-reaction-bg-hover: rgba(130, 184, 198, 0.12);
-  --color-social-reaction-bg-reacted-hover: rgba(130, 184, 198, 0.22);
+  --color-social-reaction-bg-hover: rgba(230, 184, 76, 0.14);
+  --color-social-reaction-bg-reacted-hover: rgba(230, 184, 76, 0.22);
 }
 
-main .pagination-loader-container {
-  background-image: none;
-}
-
+main .pagination-loader-container,
 main .gsc-loading-image {
   background-image: none;
 }

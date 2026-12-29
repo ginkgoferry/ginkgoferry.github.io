@@ -1,0 +1,71 @@
+---
+// Liquid sliding hover highlight for .entry-list and .archive-list (rauno.me / Linear).
+---
+
+<script>
+  (function () {
+    const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    function attachList(list: HTMLElement, itemSelector: string) {
+      if (list.dataset.slidingReady === 'true') return;
+      list.dataset.slidingReady = 'true';
+      list.style.position = 'relative';
+
+      const pill = document.createElement('div');
+      pill.className = 'sliding-pill';
+      pill.setAttribute('aria-hidden', 'true');
+      list.prepend(pill);
+
+      let active = false;
+
+      function moveTo(item: HTMLElement) {
+        const listRect = list.getBoundingClientRect();
+        const itemRect = item.getBoundingClientRect();
+        const y = itemRect.top - listRect.top;
+        const h = itemRect.height;
+
+        if (!active) {
+          pill.style.transition = 'opacity 0.16s ease';
+          pill.style.transform = `translateY(${y}px)`;
+          pill.style.height = `${h}px`;
+          void pill.offsetHeight;
+          pill.style.transition = '';
+          active = true;
+        } else {
+          pill.style.transform = `translateY(${y}px)`;
+          pill.style.height = `${h}px`;
+        }
+        pill.style.opacity = '1';
+      }
+
+      function hide() {
+        active = false;
+        pill.style.opacity = '0';
+      }
+
+      list.addEventListener('pointerover', (e) => {
+        if (!finePointer.matches || reduceMotion.matches) return;
+        const item =
+          e.target instanceof Element
+            ? e.target.closest<HTMLElement>(itemSelector)
+            : null;
+        if (item && list.contains(item)) moveTo(item);
+      });
+
+      list.addEventListener('pointerleave', hide);
+    }
+
+    function init() {
+      document.querySelectorAll<HTMLElement>('.entry-list').forEach((el) => {
+        attachList(el, '.entry-link');
+      });
+      document.querySelectorAll<HTMLElement>('.archive-list').forEach((el) => {
+        attachList(el, 'li > a');
+      });
+    }
+
+    init();
+    document.addEventListener('astro:page-load', init);
+  })();
+</script>

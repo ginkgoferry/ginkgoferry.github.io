@@ -1,71 +1,80 @@
 ---
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import RightRail from '../../components/RightRail.astro';
 import { getSortedPosts } from '../../utils/posts';
 import { tagPath } from '../../utils/urls';
 
 const posts = await getSortedPosts();
-
-const tagCount = new Map<string, number>();
+const counts = new Map<string, number>();
 for (const post of posts) {
-  for (const tag of post.data.tags) tagCount.set(tag, (tagCount.get(tag) ?? 0) + 1);
+  for (const tag of post.data.tags) {
+    counts.set(tag, (counts.get(tag) ?? 0) + 1);
+  }
 }
-const tags = [...tagCount.entries()]
-  .sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-CN'));
-
-const COLORS = [
-  'var(--red-text)',
-  'var(--blue-text)',
-  'var(--green-text)',
-  'var(--yellow-text)',
-];
+const tags = [...counts.entries()].sort(
+  (a, b) => b[1] - a[1] || a[0].localeCompare(b[0], 'zh-CN'),
+);
 ---
 
 <BaseLayout
-  title="tags"
-  description="Explore every topic sticker used across the notebook."
+  title="Topics"
+  description="Browse every topic indexed across the monograph."
 >
-  <h1><span class="underline-rough">tags</span></h1>
-  <p class="muted count">{tags.length} stickers</p>
+  <header class="page-header">
+    <h1>Topics</h1>
+    <p class="page-sub mono">{tags.length} {tags.length === 1 ? 'topic' : 'topics'}</p>
+  </header>
 
   {
     tags.length === 0 ? (
-      <p class="muted empty">No topic stickers have been pinned here yet.</p>
+      <p class="muted">No topics have been indexed yet.</p>
     ) : (
-      <div class="wall">
-        {tags.map(([tag, count], i) => (
-          <a
-            href={tagPath(tag)}
-            class="sticker"
-            style={`color: ${COLORS[i % COLORS.length]}; --tilt: ${(i % 5) - 2}deg; font-size: ${count > 1 ? 1.15 : 1.05}rem`}
-          >
-            #{tag} ×{count}
-          </a>
-        ))}
+      <div class="tag-cloud">
+        {
+          tags.map(([tag, count]) => (
+            <a href={tagPath(tag)} class="tag-item">
+              <span class="tag-name">#{tag}</span>
+              <span class="tag-count mono">{count}</span>
+            </a>
+          ))
+        }
       </div>
     )
   }
-
-  <Fragment slot="rail">
-    <RightRail />
-  </Fragment>
 </BaseLayout>
 
 <style>
-  .count {
-    margin: 1rem 0 0;
-  }
-
-  .empty {
-    margin-top: 2rem;
-  }
-
-  .wall {
+  .tag-cloud {
     display: flex;
     flex-wrap: wrap;
-    gap: 1rem 0.8rem;
-    align-items: center;
-    margin-top: 2.5rem;
-    max-width: var(--measure);
+    gap: 0.65rem;
+  }
+
+  .tag-item {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 0.45rem;
+    padding: 0.42rem 0.9rem;
+    background: var(--bg-subtle);
+    border: 1px solid var(--line);
+    border-radius: 999px;
+    text-decoration: none;
+    color: var(--ink);
+    font-size: 0.9rem;
+    transition:
+      border-color 0.15s ease,
+      color 0.15s ease,
+      background-color 0.15s ease;
+  }
+
+  .tag-item:hover {
+    border-color: var(--ginkgo);
+    color: var(--ginkgo-text);
+    background: var(--ginkgo-soft);
+    text-decoration: none;
+  }
+
+  .tag-count {
+    font-size: 0.75rem;
+    color: var(--ink-faint);
   }
 </style>

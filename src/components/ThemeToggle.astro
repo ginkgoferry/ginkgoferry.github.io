@@ -1,47 +1,26 @@
 ---
-import Doodle from './Doodle.astro';
+import Icon from './Icon.astro';
 ---
 
 <button
   id="theme-toggle"
   type="button"
-  class="toggle wobble-b"
-  aria-label="toggle color theme"
+  class="dock-item"
+  data-label="Theme"
+  aria-label="Toggle color theme"
   aria-pressed="false"
 >
-  <span class="sr-only">toggle dark / light theme</span>
-  <span class="sun"><Doodle name="sun" /></span>
-  <span class="moon"><Doodle name="moon" /></span>
+  <span class="sun" aria-hidden="true"><Icon name="sun" /></span>
+  <span class="moon" aria-hidden="true"><Icon name="moon" /></span>
 </button>
 
 <style>
-  .toggle {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 2rem;
-    height: 2rem;
-    padding: 0;
-    background: var(--card);
-    border: 1.6px solid var(--line-strong);
-    color: var(--ink-soft);
-    font-size: 1.05rem;
-    cursor: pointer;
-    transition: color 0.15s ease, transform 0.15s ease;
-  }
-
-  .toggle:hover {
-    color: var(--red);
-    transform: rotate(-5deg);
-  }
-
-  /* 亮色下画月亮（点它上黑板课），暗色下画太阳 */
   .sun {
     display: none;
   }
 
   :global(:root[data-theme='dark']) .sun {
-    display: block;
+    display: inline-flex;
   }
 
   :global(:root[data-theme='dark']) .moon {
@@ -51,32 +30,88 @@ import Doodle from './Doodle.astro';
 
 <script>
   const button = document.getElementById('theme-toggle');
+  const media = window.matchMedia('(prefers-color-scheme: dark)');
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
 
   function syncButton(): void {
     if (!button) return;
     const dark = document.documentElement.dataset.theme === 'dark';
     button.setAttribute('aria-pressed', String(dark));
-    button.setAttribute('aria-label', dark ? 'switch to light theme' : 'switch to dark theme');
+    button.setAttribute('aria-label', dark ? 'Switch to light theme' : 'Switch to dark theme');
+  }
+
+  function applyTheme(target: 'light' | 'dark'): void {
+    const system = media.matches ? 'dark' : 'light';
+
+    try {
+      if (target === system) localStorage.removeItem('color-scheme');
+      else localStorage.setItem('color-scheme', target);
+    } catch {
+      // Storage blocked; still apply for this session.
+    }
+
+    const meta = document.querySelector('meta[name="color-scheme"]');
+    if (meta) meta.setAttribute('content', target === system ? 'light dark' : target);
+    document.documentElement.dataset.theme = target;
+    if (target === system) delete document.documentElement.dataset.themeManual;
+    else document.documentElement.dataset.themeManual = 'true';
+    document.querySelector('#theme-color')?.setAttribute(
+      'content',
+      target === 'dark' ? '#0c0f0e' : '#fdfdfc',
+    );
+    window.dispatchEvent(new Event('site:theme-change'));
+    syncButton();
   }
 
   syncButton();
   window.addEventListener('site:theme-change', syncButton);
   document.addEventListener('astro:page-load', syncButton);
 
-  button?.addEventListener('click', () => {
-    const next =
-      document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
-    document.documentElement.dataset.theme = next;
-    document.documentElement.dataset.themeManual = 'true';
-    document.querySelector('#theme-color')?.setAttribute(
-      'content',
-      next === 'dark' ? '#24312b' : '#faf6ec',
-    );
-    try {
-      localStorage.setItem('theme', next);
-    } catch {
-      // 隐私模式禁用存储时仍允许本页切换，只是不跨会话记忆。
+  button?.addEventListener('click', (event) => {
+    const current = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
+    const target: 'light' | 'dark' = current === 'dark' ? 'light' : 'dark';
+
+    const canViewTransition =
+      typeof document.startViewTransition === 'function' && !reduceMotion.matches;
+
+    if (!canViewTransition) {
+      applyTheme(target);
+      return;
     }
-    syncButton();
+
+    const rect = button.getBoundingClientRect();
+    const x = event.clientX || rect.left + rect.width / 2;
+    const y = event.clientY || rect.top + rect.height / 2;
+    const endRadius = Math.hypot(
+      Math.max(x, window.innerWidth - x),
+      Math.max(y, window.innerHeight - y),
+    );
+
+    document.documentElement.classList.add('theme-transitioning');
+    const transition = document.startViewTransition(() => {
+      applyTheme(target);
+    });
+
+    transition.ready
+      .then(() => {
+        document.documentElement.animate(
+          {
+            clipPath: [
+              `circle(0px at ${x}px ${y}px)`,
+              `circle(${endRadius}px at ${x}px ${y}px)`,
+            ],
+          },
+          {
+            duration: 520,
+            easing: 'cubic-bezier(0.22, 1, 0.36, 1)',
+            pseudoElement: '::view-transition-new(root)',
+          },
+        );
+      })
+      .catch(() => {});
+
+    transition.finished.finally(() => {
+      document.documentElement.classList.remove('theme-transitioning');
+    });
   });
 </script>

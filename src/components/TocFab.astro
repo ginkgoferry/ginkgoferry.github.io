@@ -1,7 +1,6 @@
 ---
-// 窄屏（右栏收起）时的浮动目录：右下角一颗手绘按钮，点开弹出目录。
-// 宽屏下右栏本身就是 contents，和 heyween 的响应式行为一致。
 import type { MarkdownHeading } from 'astro';
+import Icon from './Icon.astro';
 
 interface Props {
   headings: MarkdownHeading[];
@@ -18,7 +17,10 @@ const items = h2AndH3.filter((h) => h.depth <= effectiveDepth);
 {
   items.length > 0 && (
     <details class="toc-fab">
-      <summary>contents</summary>
+      <summary aria-label="On this page">
+        <Icon name="list" />
+        <span>Outline</span>
+      </summary>
       <div class="popup" data-toc-scroll>
         <ol>
           {
@@ -35,11 +37,8 @@ const items = h2AndH3.filter((h) => h.depth <= effectiveDepth);
 }
 
 <script>
-  // 点目录跳转后顺手把弹窗合上。
-  // 委托绑在 document 上，一次绑定即可：视图切换后 DOM 换了也照样工作。
   document.addEventListener('click', (e) => {
-    if (!(e.target instanceof Element)) return;
-    const a = e.target.closest('.toc-fab a');
+    const a = e.target instanceof Element ? e.target.closest('.toc-fab a') : null;
     if (a) a.closest('details')?.removeAttribute('open');
   });
 </script>
@@ -49,24 +48,31 @@ const items = h2AndH3.filter((h) => h.depth <= effectiveDepth);
     display: none;
   }
 
-  @media (max-width: 1199.98px) {
+  @media (max-width: 1279.98px) {
     .toc-fab {
       position: fixed;
       right: 1.25rem;
-      bottom: 1.25rem;
+      bottom: 5.2rem;
       z-index: 70;
       display: block;
     }
 
     summary {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.42rem;
       cursor: pointer;
       list-style: none;
-      padding: 0.4rem 1.1rem;
-      border: 1.6px solid var(--line-strong);
-      border-radius: 1.2rem 0.9rem 1.3rem 0.8rem / 0.9rem 1.3rem 0.8rem 1.2rem;
-      background: var(--card);
+      padding: 0.45rem 0.85rem;
+      border: 1px solid var(--dock-border);
+      border-radius: 999px;
+      background: var(--dock-bg);
+      -webkit-backdrop-filter: blur(16px);
+      backdrop-filter: blur(16px);
       color: var(--ink-soft);
-      box-shadow: 3px 4px 0 var(--shadow);
+      font-size: 0.82rem;
+      font-weight: 500;
+      box-shadow: var(--shadow-sm);
       user-select: none;
     }
 
@@ -77,50 +83,53 @@ const items = h2AndH3.filter((h) => h.depth <= effectiveDepth);
     .popup {
       position: absolute;
       right: 0;
-      bottom: calc(100% + 0.7rem);
-      width: min(17rem, calc(100vw - 2.5rem));
-      max-height: min(60vh, 26rem);
+      bottom: calc(100% + 0.65rem);
+      width: min(18rem, calc(100vw - 2.5rem));
+      max-height: min(55vh, 24rem);
       overflow: auto;
-      padding: 1rem 1.2rem;
-      border: 1.6px solid var(--line-strong);
-      border-radius: 0.9rem 1.4rem 1rem 1.5rem / 1.4rem 0.9rem 1.5rem 1rem;
-      background: var(--card);
-      box-shadow: 4px 5px 0 var(--shadow);
+      padding: 0.9rem 1rem;
+      border: 1px solid var(--dock-border);
+      border-radius: var(--radius-lg);
+      background: var(--surface);
+      box-shadow: var(--shadow-lg);
     }
 
     ol {
       list-style: none;
       margin: 0;
       padding: 0;
-      font-size: 1rem;
-      line-height: 1.6;
+      border-inline-start: 1px solid var(--line);
+      font-size: 0.84rem;
+      line-height: 1.5;
     }
 
     li + li {
-      margin-top: 0.55rem;
-    }
-
-    .sub {
-      padding-left: 1rem;
-      color: var(--ink-faint);
+      margin-top: 0.2rem;
     }
 
     a {
+      display: block;
+      padding: 0.22rem 0.35rem 0.22rem 0.85rem;
+      margin-inline-start: -1px;
+      border-inline-start: 2px solid transparent;
       text-decoration: none;
       color: var(--ink-soft);
     }
 
+    .sub a {
+      padding-inline-start: 1.5rem;
+      font-size: 0.78rem;
+      color: var(--ink-faint);
+    }
+
     a:hover {
-      color: var(--red-text);
-      text-decoration: underline;
-      text-decoration-style: wavy;
+      color: var(--ink);
     }
 
     a[aria-current='location'] {
       color: var(--ink);
-      background: var(--highlight);
-      border-radius: 7px 3px 9px 4px / 4px 9px 3px 7px;
-      padding-inline: 0.3rem;
+      font-weight: 500;
+      border-inline-start-color: var(--ginkgo);
     }
   }
 </style>

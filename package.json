@@ -35,7 +35,6 @@
   },
   "devDependencies": {
     "@astrojs/check": "^0.9.10",
-    "lxgw-wenkai-webfont": "^1.7.0",
     "sharp": "^0.35.3",
     "typescript": "^6.0.3",
     "yaml": "^2.9.0"

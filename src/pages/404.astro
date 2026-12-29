@@ -1,65 +1,67 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
-import Doodle from '../components/Doodle.astro';
 ---
 
 <BaseLayout
-  title="this page got torn out"
-  description="The requested page could not be found in the notebook."
-  noindex
+  title="Not found"
+  description="This page does not exist in the archive."
+  noindex={true}
 >
-  <div class="box">
-    <p class="code faint">404</p>
-    <h1><span class="underline-rough">this page got torn out</span></h1>
+  <section class="not-found">
+    <p class="code mono">404</p>
+    <h1>Page not found</h1>
     <p class="muted">
-      This page isn't in the notebook — the link might be wrong, or I might
-      have torn it out and redrawn it.
+      The requested note or route could not be located. It may have moved, or the address may contain a typo.
     </p>
-    <p class="doodles" aria-hidden="true">
-      <Doodle name="star" />
-      <Doodle name="pencil" />
-      <Doodle name="arrow" />
+    <p class="actions">
+      <a href="/" class="back-link">Return to index</a>
+      <a href="/posts/" class="back-link">Browse all notes</a>
     </p>
-    <p class="links">
-      <a href="/">back to cover</a> · <a href="/archives/">browse archives</a>
-    </p>
-  </div>
+  </section>
 </BaseLayout>
 
 <style>
-  .box {
-    padding-block: 3rem;
-    max-width: var(--measure);
+  .not-found {
+    padding: 2rem 0 1rem;
+    max-width: 34rem;
   }
 
   .code {
-    margin: 0 0 0.75rem;
-    letter-spacing: 0.15em;
+    margin: 0 0 0.6rem;
+    font-size: 0.9rem;
+    color: var(--ginkgo-text);
   }
 
-  .doodles {
+  h1 {
+    font-family: var(--font-display);
+    font-size: clamp(2rem, 1.6rem + 1.4vw, 2.6rem);
+    font-weight: 500;
+  }
+
+  .muted {
+    margin: 1rem 0 0;
+  }
+
+  .actions {
     display: flex;
-    gap: 1.25rem;
-    margin: 2rem 0 0;
-    font-size: 1.5rem;
-    color: var(--yellow);
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    margin-top: 1.75rem;
   }
 
-  .doodles :global(svg):nth-child(2) {
-    color: var(--blue);
-    transform: rotate(8deg);
+  .back-link {
+    display: inline-block;
+    padding: 0.42rem 0.95rem;
+    border: 1px solid var(--line-strong);
+    border-radius: 999px;
+    text-decoration: none;
+    font-size: 0.88rem;
+    color: var(--ink);
   }
 
-  .doodles :global(svg):nth-child(3) {
-    color: var(--red);
-    transform: rotate(-6deg);
-  }
-
-  .links {
-    margin-top: 1.5rem;
-  }
-
-  .links a {
-    color: var(--red-text);
+  .back-link:hover {
+    border-color: var(--ginkgo);
+    color: var(--ginkgo-text);
+    text-decoration: none;
   }
 </style>

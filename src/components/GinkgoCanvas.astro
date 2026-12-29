@@ -1,0 +1,330 @@
+---
+// Generative Ginkgo branch & leaf canvas (inspired by antfu.me's plum blossom).
+// Grows delicate ink twigs and faint Ginkgo Gold fan leaves from viewport edges,
+// masked softly away from the center reading column, then rests at 0% CPU.
+---
+
+<div class="cursor-glow" id="cursor-glow" aria-hidden="true" transition:persist="cursor-glow"></div>
+<div class="ginkgo-canvas-wrap" aria-hidden="true" transition:persist="ginkgo-canvas">
+  <canvas id="ginkgo-canvas"></canvas>
+</div>
+
+<style>
+  .cursor-glow {
+    position: fixed;
+    inset: 0;
+    z-index: -2;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity 0.4s ease;
+    background: radial-gradient(
+      520px circle at var(--gx, 50%) var(--gy, 35%),
+      rgba(230, 184, 76, 0.055),
+      rgba(116, 189, 183, 0.025) 40%,
+      transparent 72%
+    );
+  }
+
+  :global(:root[data-theme='dark']) .cursor-glow {
+    opacity: 1;
+  }
+
+  @media (hover: none), (prefers-reduced-motion: reduce), print {
+    .cursor-glow {
+      display: none !important;
+    }
+  }
+
+  .ginkgo-canvas-wrap {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    overflow: hidden;
+    /* Keep the center reading column serene while letting the margins bloom */
+    -webkit-mask-image: radial-gradient(
+      ellipse 56% 72% at 50% 48%,
+      rgba(0, 0, 0, 0.08) 0%,
+      rgba(0, 0, 0, 0.35) 55%,
+      rgba(0, 0, 0, 1) 100%
+    );
+    mask-image: radial-gradient(
+      ellipse 56% 72% at 50% 48%,
+      rgba(0, 0, 0, 0.08) 0%,
+      rgba(0, 0, 0, 0.35) 55%,
+      rgba(0, 0, 0, 1) 100%
+    );
+  }
+
+  @media (max-width: 959.98px) {
+    .ginkgo-canvas-wrap {
+      opacity: 0.55;
+      -webkit-mask-image: radial-gradient(
+        ellipse 72% 76% at 50% 50%,
+        rgba(0, 0, 0, 0) 0%,
+        rgba(0, 0, 0, 0.14) 62%,
+        rgba(0, 0, 0, 0.85) 100%
+      );
+      mask-image: radial-gradient(
+        ellipse 72% 76% at 50% 50%,
+        rgba(0, 0, 0, 0) 0%,
+        rgba(0, 0, 0, 0.14) 62%,
+        rgba(0, 0, 0, 0.85) 100%
+      );
+    }
+  }
+
+  #ginkgo-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  @media print {
+    .ginkgo-canvas-wrap {
+      display: none !important;
+    }
+  }
+</style>
+
+<script>
+  (function () {
+    const win = window as Window & { __ginkgoCanvasInit?: boolean };
+    if (win.__ginkgoCanvasInit) return;
+    win.__ginkgoCanvasInit = true;
+
+    const canvas = document.getElementById('ginkgo-canvas') as HTMLCanvasElement | null;
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+
+    const r180 = Math.PI;
+    const r90 = Math.PI / 2;
+    const r15 = Math.PI / 12;
+
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    let rafId = 0;
+    let steps: Array<() => void> = [];
+    let prevSteps: Array<() => void> = [];
+    let lastTime = 0;
+    const interval = 1000 / 36;
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    function palette() {
+      const dark = document.documentElement.dataset.theme === 'dark';
+      return dark
+        ? {
+            branch: 'rgba(218, 228, 224, 0.14)',
+            leafStroke: 'rgba(230, 184, 76, 0.34)',
+            leafFill: 'rgba(230, 184, 76, 0.08)',
+          }
+        : {
+            branch: 'rgba(20, 28, 25, 0.11)',
+            leafStroke: 'rgba(181, 129, 9, 0.32)',
+            leafFill: 'rgba(181, 129, 9, 0.085)',
+          };
+    }
+
+    function polar2cart(x: number, y: number, r: number, theta: number): [number, number] {
+      return [x + r * Math.cos(theta), y + r * Math.sin(theta)];
+    }
+
+    // Draw a delicate fan-shaped Ginkgo biloba leaf with a central notch
+    function drawGinkgoLeaf(x: number, y: number, angle: number, size: number) {
+      if (!ctx) return;
+      const colors = palette();
+      ctx.save();
+      ctx.translate(x, y);
+      ctx.rotate(angle + r90);
+
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      // Petiole stem
+      const stem = size * 0.38;
+      ctx.lineTo(0, -stem);
+      // Left fan lobe
+      ctx.quadraticCurveTo(-size * 0.72, -stem - size * 0.25, -size * 0.52, -stem - size * 0.85);
+      ctx.quadraticCurveTo(-size * 0.22, -stem - size * 1.02, -size * 0.06, -stem - size * 0.78);
+      // Signature Ginkgo biloba notch
+      ctx.lineTo(0, -stem - size * 0.56);
+      ctx.lineTo(size * 0.06, -stem - size * 0.78);
+      // Right fan lobe
+      ctx.quadraticCurveTo(size * 0.22, -stem - size * 1.02, size * 0.52, -stem - size * 0.85);
+      ctx.quadraticCurveTo(size * 0.72, -stem - size * 0.25, 0, -stem);
+      ctx.closePath();
+
+      ctx.fillStyle = colors.leafFill;
+      ctx.fill();
+      ctx.strokeStyle = colors.leafStroke;
+      ctx.lineWidth = 0.75;
+      ctx.stroke();
+
+      // Subtle radiating veins
+      ctx.beginPath();
+      ctx.moveTo(0, -stem);
+      ctx.lineTo(-size * 0.26, -stem - size * 0.62);
+      ctx.moveTo(0, -stem);
+      ctx.lineTo(size * 0.26, -stem - size * 0.62);
+      ctx.lineWidth = 0.45;
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function setupCanvas() {
+      if (!canvas || !ctx) return;
+      width = window.innerWidth;
+      height = window.innerHeight;
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvas.width = Math.floor(width * dpr);
+      canvas.height = Math.floor(height * dpr);
+      canvas.style.width = `${width}px`;
+      canvas.style.height = `${height}px`;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, width, height);
+    }
+
+    function start() {
+      cancelAnimationFrame(rafId);
+      setupCanvas();
+      steps = [];
+      prevSteps = [];
+
+      const colors = palette();
+      const minBranch = width < 720 ? 4 : 5;
+      const len = width < 720 ? 8.5 : 11.5;
+
+      const step = (x: number, y: number, rad: number, depth = 0) => {
+        if (!ctx) return;
+        const length = Math.random() * len + len * 0.55;
+        const [nx, ny] = polar2cart(x, y, length, rad);
+
+        ctx.beginPath();
+        ctx.moveTo(x, y);
+        ctx.lineTo(nx, ny);
+        ctx.strokeStyle = colors.branch;
+        ctx.lineWidth = Math.max(0.55, 1.35 - depth * 0.055);
+        ctx.lineCap = 'round';
+        ctx.stroke();
+
+        // Spawn airy, clearly legible ginkgo fan leaves along outer twigs
+        if (depth >= 5 && Math.random() < (depth > 9 ? 0.15 : 0.08)) {
+          const leafAngle = rad + (Math.random() > 0.5 ? 0.6 : -0.6);
+          const leafSize = 11 + Math.random() * 8;
+          drawGinkgoLeaf(nx, ny, leafAngle, leafSize);
+        }
+
+        if (nx < -80 || nx > width + 80 || ny < -80 || ny > height + 80 || depth > 22) {
+          return;
+        }
+
+        const rad1 = rad + Math.random() * r15;
+        const rad2 = rad - Math.random() * r15;
+        const rate = depth <= minBranch ? 0.8 : 0.48;
+
+        let branched = false;
+        if (Math.random() < rate) {
+          steps.push(() => step(nx, ny, rad1, depth + 1));
+          branched = true;
+        }
+        if (Math.random() < rate) {
+          steps.push(() => step(nx, ny, rad2, depth + 1));
+          branched = true;
+        }
+
+        // Terminal twig gets a ginkgo leaf
+        if (!branched && depth >= 4) {
+          drawGinkgoLeaf(nx, ny, rad, 12 + Math.random() * 8);
+        }
+      };
+
+      const randRange = (min: number, max: number) => min + Math.random() * (max - min);
+
+      // Seed branches softly from left & right margins (and top corner on wide screens)
+      steps = [
+        () => step(0, randRange(height * 0.14, height * 0.42), randRange(-0.25, 0.25)),
+        () => step(width, randRange(height * 0.22, height * 0.62), r180 + randRange(-0.25, 0.25)),
+      ];
+
+      if (width >= 900) {
+        steps.push(
+          () => step(randRange(width * 0.1, width * 0.24), 0, r90 + randRange(-0.2, 0.25)),
+          () => step(randRange(width * 0.76, width * 0.92), height, -r90 + randRange(-0.25, 0.2)),
+        );
+      }
+
+      if (reduceMotion.matches) {
+        let guard = 0;
+        while (steps.length && guard < 18) {
+          prevSteps = steps;
+          steps = [];
+          prevSteps.forEach((fn) => fn());
+          guard++;
+        }
+        return;
+      }
+
+      const frame = (now: number) => {
+        if (now - lastTime >= interval) {
+          lastTime = now;
+          prevSteps = steps;
+          steps = [];
+
+          if (!prevSteps.length) {
+            return;
+          }
+
+          prevSteps.forEach((fn) => {
+            if (Math.random() < 0.55) steps.push(fn);
+            else fn();
+          });
+        }
+        rafId = requestAnimationFrame(frame);
+      };
+
+      lastTime = performance.now();
+      rafId = requestAnimationFrame(frame);
+    }
+
+    start();
+
+    let resizeTimer = 0;
+    window.addEventListener('resize', () => {
+      if (Math.abs(window.innerWidth - width) < 40) return;
+      window.clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(start, 240);
+    });
+
+    window.addEventListener('site:theme-change', () => {
+      start();
+    });
+
+    window.addEventListener('site:ginkgo-regrow', () => {
+      start();
+    });
+
+    // Subtle dark-mode ambient spotlight tracking pointer
+    const glow = document.getElementById('cursor-glow');
+    if (glow && window.matchMedia('(hover: hover) and (pointer: fine)').matches && !reduceMotion.matches) {
+      let gRaf = 0;
+      let gx = window.innerWidth * 0.5;
+      let gy = window.innerHeight * 0.35;
+      window.addEventListener(
+        'pointermove',
+        (e) => {
+          gx = e.clientX;
+          gy = e.clientY;
+          if (!gRaf) {
+            gRaf = requestAnimationFrame(() => {
+              gRaf = 0;
+              glow.style.setProperty('--gx', `${gx}px`);
+              glow.style.setProperty('--gy', `${gy}px`);
+            });
+          }
+        },
+        { passive: true },
+      );
+    }
+  })();
+</script>

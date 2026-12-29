@@ -1,73 +1,58 @@
 ---
+import type { GetStaticPathsOptions, Page } from 'astro';
 import type { CollectionEntry } from 'astro:content';
 import BaseLayout from '../../../layouts/BaseLayout.astro';
 import PostCard from '../../../components/PostCard.astro';
-import RightRail from '../../../components/RightRail.astro';
 import Pagination from '../../../components/Pagination.astro';
 import { getSortedPosts, POSTS_PER_PAGE } from '../../../utils/posts';
 
-interface PageInfo {
-  data: CollectionEntry<'posts'>[];
-  currentPage: number;
-  lastPage: number;
-  urlPrev?: string;
-  urlNext?: string;
-}
-
-interface PaginateEntry {
-  params: { page?: string };
-  props: { page: PageInfo };
-}
-
-// 不用 astro:content 的 GetStaticPaths 类型（当前版本未导出），自含式声明
-export async function getStaticPaths({
-  paginate,
-}: {
-  paginate: (
-    items: CollectionEntry<'posts'>[],
-    opts: { pageSize: number },
-  ) => PaginateEntry[];
-}) {
+export async function getStaticPaths({ paginate }: GetStaticPathsOptions) {
   const posts = await getSortedPosts();
-  // 第 1 页由 /posts/index.astro 渲染，这里只生成第 2 页起；
-  // 第 2 页的 prev 指回 /posts/ 而不是 /posts/page/1/
-  return paginate(posts, { pageSize: POSTS_PER_PAGE })
-    .filter(({ params }) => params.page !== '1')
-    .map((entry) => {
-      if (entry.props.page.currentPage === 2) entry.props.page.urlPrev = '/posts/';
-      return entry;
-    });
+  return paginate(posts, { pageSize: POSTS_PER_PAGE }).filter(
+    (entry) => entry.props.page.currentPage > 1,
+  );
 }
 
-const { page } = Astro.props as { page: PageInfo };
+interface Props {
+  page: Page<CollectionEntry<'posts'>>;
+}
+
+const { page } = Astro.props;
+const pager = {
+  currentPage: page.currentPage,
+  lastPage: page.lastPage,
+  urlPrev: page.currentPage === 2 ? '/posts/' : page.url.prev,
+  urlNext: page.url.next,
+};
 ---
 
 <BaseLayout
-  title={`posts · page ${page.currentPage}`}
-  description={`Browse page ${page.currentPage} of the notes collected in ${page.currentPage === 1 ? 'the' : 'this'} sketchbook.`}
+  title={`Notes — Page ${page.currentPage}`}
+  description={`Browse page ${page.currentPage} of technical notes.`}
 >
-  <h1><span class="underline-rough">posts</span></h1>
-  <p class="muted count">page {page.currentPage} of {page.lastPage}</p>
+  <header class="page-header">
+    <h1>Notes</h1>
+    <p class="page-sub mono">
+      Page {page.currentPage} of {page.lastPage}
+    </p>
+  </header>
 
-  <div class="cards">
+  <div class="entry-list">
     {page.data.map((post, i) => <PostCard post={post} index={i} />)}
   </div>
 
-  <Pagination page={page} />
-
-  <Fragment slot="rail">
-    <RightRail />
-  </Fragment>
+  <Pagination page={pager} />
 </BaseLayout>
 
 <style>
-  .count {
-    margin: 1rem 0 0;
+  .entry-list {
+    display: flex;
+    flex-direction: column;
   }
 
-  .cards {
-    display: grid;
-    gap: 2.2rem;
-    margin-top: 2.5rem;
+  @media (hover: hover) {
+    .entry-list:has(.entry:hover) :global(.entry:not(:hover)) {
+      opacity: 0.45;
+    }
   }
 </style>

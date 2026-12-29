@@ -55,7 +55,7 @@ const ogLocale = openGraphLocale(lang);
 // 默认分享卡只画站点名与手账文具，不假称图片里含有当前文章标题。
 const defaultOgImage = ogImage.pathname === '/og-card.png';
 const ogImageAlt = imageAlt ?? (defaultOgImage
-  ? `${SITE_TITLE} sketchbook card with hand-drawn stationery`
+  ? `${SITE_TITLE} monograph share card`
   : `${title} preview image`);
 const ogImageWidth = imageWidth ?? (defaultOgImage ? 1200 : undefined);
 const ogImageHeight = imageHeight ?? (defaultOgImage ? 630 : undefined);
@@ -138,7 +138,7 @@ const jsonLd = schema ? JSON.stringify(schema).replace(/</g, '\\u003c') : null;
 
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1" />
-<meta id="theme-color" name="theme-color" content="#faf6ec" />
+<meta id="theme-color" name="theme-color" content="#fcfdfc" />
 <title>{fullTitle}</title>
 <meta name="description" content={description} />
 {noindex && <meta name="robots" content="noindex, follow" />}

@@ -1,168 +1,241 @@
 ---
-import Doodle from './Doodle.astro';
+import Icon from './Icon.astro';
 ---
 
 <button
   id="search-open"
   type="button"
-  class="search-btn wobble-a"
-  aria-label="search"
+  class="dock-item"
+  data-label="Search ⌘K"
+  aria-label="Search notes"
   aria-keyshortcuts="Control+K Meta+K"
-  title="Search (⌘/Ctrl K)"
 >
-  <Doodle name="search" />
+  <Icon name="search" />
 </button>
 
-<dialog id="search-dialog" aria-label="search the notebook">
-  <div class="dialog-top">
-    <span>search the notebook</span>
-    <button id="search-close" type="button" class="close-btn" aria-label="close search">
-      <Doodle name="close" />
+<dialog id="search-dialog" aria-label="Search notes">
+  <div class="dialog-header">
+    <Icon name="search" class="dialog-search-icon" />
+    <label for="search-input" class="sr-only">Search notes</label>
+    <input
+      id="search-input"
+      type="search"
+      placeholder="Search titles, topics, or content…"
+      autocomplete="off"
+      aria-controls="search-results"
+      aria-describedby="search-status"
+    />
+    <button id="search-close" type="button" class="close-btn" aria-label="Close search">
+      <Icon name="close" />
     </button>
   </div>
-  <label for="search-input" class="sr-only">search posts</label>
-  <input
-    id="search-input"
-    type="search"
-    placeholder="search titles, tags, content…"
-    autocomplete="off"
-    aria-controls="search-results"
-    aria-describedby="search-status"
-  />
   <p id="search-status" class="sr-only" aria-live="polite" aria-atomic="true"></p>
-  <ul id="search-results" class="results" aria-label="search results"></ul>
+  <ul id="search-results" class="results" aria-label="Search results"></ul>
+  <div class="dialog-footer faint">
+    <span><kbd class="mono">↑↓</kbd> navigate</span>
+    <span><kbd class="mono">↵</kbd> open</span>
+    <span><kbd class="mono">Esc</kbd> close</span>
+  </div>
 </dialog>
 
 <style>
-  .search-btn {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 2rem;
-    height: 2rem;
-    padding: 0;
-    background: var(--card);
-    border: 1.6px solid var(--line-strong);
-    color: var(--ink-soft);
-    font-size: 1.05rem;
-    cursor: pointer;
-    transition: color 0.15s ease, transform 0.15s ease;
-  }
-
-  .search-btn:hover {
-    color: var(--red);
-    transform: rotate(5deg);
-  }
-
   dialog {
-    border: 1.6px solid var(--line-strong);
-    border-radius: 10px 4px 12px 6px / 6px 12px 4px 10px;
-    background: var(--card);
+    margin: min(14vh, 7rem) auto auto;
+    padding: 0;
+    width: min(36rem, calc(100vw - 2rem));
+    border: 1px solid var(--dock-border);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
     color: var(--ink);
-    padding: 1.3rem 1.4rem;
-    width: min(34rem, calc(100vw - 2rem));
-    box-shadow: 4px 6px 0 var(--shadow);
+    box-shadow: var(--shadow-lg);
+    overflow: hidden;
+    opacity: 0;
+    transform: translateY(-8px) scale(0.97);
+    transition:
+      opacity 0.18s ease,
+      transform 0.24s cubic-bezier(0.22, 1, 0.36, 1),
+      display 0.18s allow-discrete,
+      overlay 0.18s allow-discrete;
+  }
+
+  dialog[open] {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+
+  @starting-style {
+    dialog[open] {
+      opacity: 0;
+      transform: translateY(-8px) scale(0.97);
+    }
   }
 
   dialog::backdrop {
-    background: rgba(20, 16, 10, 0.4);
+    background: rgba(10, 14, 13, 0);
+    -webkit-backdrop-filter: blur(0px);
+    backdrop-filter: blur(0px);
+    transition:
+      background-color 0.2s ease,
+      backdrop-filter 0.2s ease,
+      display 0.2s allow-discrete,
+      overlay 0.2s allow-discrete;
   }
 
-  .dialog-top {
+  dialog[open]::backdrop {
+    background: rgba(10, 14, 13, 0.45);
+    -webkit-backdrop-filter: blur(6px);
+    backdrop-filter: blur(6px);
+  }
+
+  @starting-style {
+    dialog[open]::backdrop {
+      background: rgba(10, 14, 13, 0);
+      -webkit-backdrop-filter: blur(0px);
+      backdrop-filter: blur(0px);
+    }
+  }
+
+  .dialog-header {
     display: flex;
     align-items: center;
-    justify-content: space-between;
-    gap: 1rem;
-    margin: -0.15rem 0.05rem 0.9rem 0.1rem;
-    color: var(--ink-soft);
+    gap: 0.65rem;
+    padding: 0.9rem 1.05rem;
+    border-bottom: 1px solid var(--line);
+  }
+
+  .dialog-search-icon {
+    color: var(--ink-faint);
+    font-size: 1rem;
+  }
+
+  input {
+    flex: 1;
+    min-width: 0;
+    border: 0;
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.96rem;
+    padding: 0.15rem 0;
+  }
+
+  input:focus {
+    outline: none;
+  }
+
+  input::placeholder {
+    color: var(--ink-faint);
   }
 
   .close-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 2rem;
-    height: 2rem;
+    width: 1.8rem;
+    height: 1.8rem;
     padding: 0;
-    border: 1.6px solid var(--line-strong);
-    border-radius: 5px 2px 6px 3px / 3px 6px 2px 5px;
-    background: var(--paper);
-    color: var(--ink-soft);
-    box-shadow: 2px 2px 0 var(--shadow);
-    font-size: 1.05rem;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: transparent;
+    color: var(--ink-faint);
     cursor: pointer;
-    transform: rotate(-1.5deg);
-    transition: color 0.15s ease, transform 0.15s ease, box-shadow 0.15s ease;
+    transition:
+      color 0.15s ease,
+      background-color 0.15s ease;
   }
 
   .close-btn:hover {
-    color: var(--red);
-    box-shadow: 3px 4px 0 var(--shadow);
-    transform: rotate(2deg) translateY(-1px);
-  }
-
-  input {
-    width: 100%;
-    font: inherit;
     color: var(--ink);
-    background: var(--paper);
-    border: 1.6px solid var(--line-strong);
-    border-radius: 8px 3px 9px 4px / 4px 9px 3px 8px;
-    padding: 0.45rem 0.8rem;
-  }
-
-  input:focus {
-    outline: 2px solid var(--blue);
-    outline-offset: 1px;
+    background: var(--surface-hover);
   }
 
   .results {
     list-style: none;
-    margin: 1rem 0 0;
-    padding: 0;
-    max-height: 50vh;
+    margin: 0;
+    padding: 0.5rem;
+    max-height: 52vh;
     overflow-y: auto;
   }
 
   .results:empty {
-    margin: 0;
+    padding: 0;
   }
 
-  /* 结果 li 是运行时 JS 生成的，拿不到 scoped 属性，用 :global 穿透 */
   .results :global(li + li) {
-    margin-top: 0.6rem;
+    margin-top: 0.15rem;
+  }
+
+  .results :global(li.empty-state) {
+    padding: 1.35rem 0.75rem;
+    font-size: 0.9rem;
+    text-align: center;
   }
 
   .results :global(a) {
+    display: block;
+    padding: 0.68rem 0.8rem;
+    border-radius: var(--radius-md);
     text-decoration: none;
+    color: var(--ink);
+    transition: background-color 0.12s ease;
   }
 
   .results :global(a:hover),
   .results :global(a:focus-visible) {
-    color: var(--red-text);
-    text-decoration: underline;
-    text-decoration-style: wavy;
+    background: var(--surface-hover);
+    color: var(--ginkgo-text);
+    text-decoration: none;
+  }
+
+  .results :global(.hit-row) {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+
+  .results :global(.hit-title) {
+    font-weight: 550;
+    font-size: 0.94rem;
   }
 
   .results :global(.when) {
-    margin-left: 0.7rem;
-    font-size: 0.85rem;
+    flex: none;
+    font-family: var(--font-mono);
+    font-size: 0.76rem;
+    color: var(--ink-faint);
   }
 
-  /* 正文命中时标题下面给一行上下文片段，命中词打上马克笔 */
   .results :global(.snippet) {
-    margin: 0.2rem 0 0;
-    font-size: 0.92rem;
-    line-height: 1.6;
+    margin: 0.25rem 0 0;
+    font-size: 0.84rem;
+    line-height: 1.55;
     color: var(--ink-soft);
     overflow-wrap: anywhere;
   }
 
   .results :global(.snippet mark) {
-    background: var(--highlight);
-    color: inherit;
-    padding: 0 0.12em;
-    border-radius: 4px 2px 5px 2px / 2px 5px 2px 4px;
+    background: var(--ginkgo-soft);
+    color: var(--ginkgo-text);
+    padding: 0 0.15em;
+    border-radius: 3px;
+  }
+
+  .dialog-footer {
+    display: flex;
+    gap: 1.15rem;
+    padding: 0.65rem 1.05rem;
+    border-top: 1px solid var(--line);
+    background: var(--bg-subtle);
+    font-size: 0.75rem;
+  }
+
+  .dialog-footer kbd {
+    padding: 0.05rem 0.28rem;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    border-radius: 3px;
+    margin-right: 0.2rem;
   }
 </style>
 
@@ -181,7 +254,6 @@ import Doodle from './Doodle.astro';
     tags: string[];
     category: string | null;
     date: string;
-    /** 正文纯文本，构建期生成（见 search-index.json.ts） */
     body: string;
   }
 
@@ -195,17 +267,12 @@ import Doodle from './Doodle.astro';
 
   (function () {
     const btn = document.getElementById('search-open');
-    const dlg = document.getElementById(
-      'search-dialog',
-    ) as HTMLDialogElement | null;
-    const input = document.getElementById(
-      'search-input',
-    ) as HTMLInputElement | null;
+    const dlg = document.getElementById('search-dialog') as HTMLDialogElement | null;
+    const input = document.getElementById('search-input') as HTMLInputElement | null;
     const list = document.getElementById('search-results');
     const close = document.getElementById('search-close');
     const status = document.getElementById('search-status');
     if (!btn || !dlg || !input || !list || !close || !status) return;
-    // 守卫后重新绑定：闭包里不继承外部的控制流窄化
     const openBtn = btn;
     const dialog = dlg;
     const field = input;
@@ -213,7 +280,6 @@ import Doodle from './Doodle.astro';
     const closeBtn = close;
     const liveStatus = status;
 
-    // 索引懒加载：第一次点开搜索才去取 JSON
     let data: SearchEntry[] | null = null;
     let dataPromise: Promise<SearchEntry[]> | null = null;
     async function load(): Promise<SearchEntry[]> {
@@ -238,7 +304,7 @@ import Doodle from './Doodle.astro';
       results.textContent = '';
       const q = field.value.trim();
       if (!q) {
-        liveStatus.textContent = 'type a word to search';
+        liveStatus.textContent = 'Type a word to search';
         return;
       }
       if (!data) return;
@@ -252,10 +318,10 @@ import Doodle from './Doodle.astro';
 
       if (!hits.length) {
         const empty = document.createElement('li');
-        empty.className = 'muted';
-        empty.textContent = 'no matches - try another word';
+        empty.className = 'muted empty-state';
+        empty.textContent = 'No matching notes found.';
         results.appendChild(empty);
-        liveStatus.textContent = 'no search results found';
+        liveStatus.textContent = 'No search results found';
         return;
       }
 
@@ -263,15 +329,23 @@ import Doodle from './Doodle.astro';
         const li = document.createElement('li');
         const a = document.createElement('a');
         a.href = post.url;
-        a.textContent = post.title;
         a.dataset.resultIndex = String(index);
-        const when = document.createElement('span');
-        when.className = 'when faint';
-        when.textContent = post.date;
-        li.appendChild(a);
-        li.appendChild(when);
 
-        // 正文命中优先给上下文；否则显示摘要，避免只靠标题猜内容。
+        const row = document.createElement('div');
+        row.className = 'hit-row';
+
+        const titleSpan = document.createElement('span');
+        titleSpan.className = 'hit-title';
+        titleSpan.textContent = post.title;
+
+        const when = document.createElement('span');
+        when.className = 'when';
+        when.textContent = post.date;
+
+        row.appendChild(titleSpan);
+        row.appendChild(when);
+        a.appendChild(row);
+
         const p = document.createElement('p');
         p.className = 'snippet';
         const parts = snippetParts(post, bodyTerm);
@@ -284,14 +358,12 @@ import Doodle from './Doodle.astro';
         } else {
           p.textContent = post.description;
         }
-        li.appendChild(p);
-
+        a.appendChild(p);
+        li.appendChild(a);
         results.appendChild(li);
       });
 
-      liveStatus.textContent = matches.length > hits.length
-        ? `showing ${hits.length} of ${matches.length} search results; enter opens the top hit, arrow keys move`
-        : `${hits.length} search ${hits.length === 1 ? 'result' : 'results'} found; enter opens the top hit, arrow keys move`;
+      liveStatus.textContent = `${hits.length} results found`;
     }
 
     function resultLinks(): HTMLAnchorElement[] {
@@ -308,20 +380,19 @@ import Doodle from './Doodle.astro';
     function openDialog() {
       dialog.showModal();
       field.focus();
-      liveStatus.textContent = 'loading search index';
+      liveStatus.textContent = 'Loading search index';
       load().then(render).catch(() => {
-        liveStatus.textContent = 'search is temporarily unavailable';
+        liveStatus.textContent = 'Search is temporarily unavailable';
         results.textContent = '';
         const message = document.createElement('li');
-        message.className = 'muted';
-        message.textContent = 'search is temporarily unavailable — please try again';
+        message.className = 'muted empty-state';
+        message.textContent = 'Search is temporarily unavailable — please try again.';
         results.appendChild(message);
       });
     }
 
     openBtn.addEventListener('click', openDialog);
 
-    // Ctrl/Cmd+K：开关注图弹窗（开着时再按一次关闭）
     document.addEventListener('keydown', (event) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 'k') {
         event.preventDefault();
@@ -333,11 +404,10 @@ import Doodle from './Doodle.astro';
     let renderTimer = 0;
     field.addEventListener('input', () => {
       window.clearTimeout(renderTimer);
-      renderTimer = window.setTimeout(render, 120);
+      renderTimer = window.setTimeout(render, 100);
     });
     field.addEventListener('keydown', (event) => {
       if (event.key === 'Enter') {
-        // 回车直接去第一个结果
         const first = resultLinks()[0];
         if (first) {
           event.preventDefault();
@@ -362,11 +432,9 @@ import Doodle from './Doodle.astro';
     });
     closeBtn.addEventListener('click', () => dialog.close());
     dialog.addEventListener('close', () => openBtn.focus());
-    // 点遮罩关闭；Esc 由 <dialog> 原生处理
     dialog.addEventListener('click', (e) => {
       if (e.target === dialog) dialog.close();
     });
-    // 点结果跳转前先关窗：顶栏被视图切换保留，弹窗不关会一路开着带进新页面
     results.addEventListener('click', (e) => {
       if (e.target instanceof Element && e.target.closest('a[data-result-index]')) {
         dialog.close();

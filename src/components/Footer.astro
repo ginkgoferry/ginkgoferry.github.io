@@ -1,5 +1,5 @@
 ---
-import Doodle from './Doodle.astro';
+import Icon from './Icon.astro';
 import { AUTHOR, GOATCOUNTER_ID, SITE_TIME_ZONE } from '../consts';
 import { siteDateString } from '../utils/posts';
 
@@ -7,38 +7,64 @@ const year = siteDateString(new Date()).slice(0, 4);
 ---
 
 <footer class="footer" transition:persist="footer">
-  <span class="squiggle"></span>
-  <p>© <span data-current-year data-time-zone={SITE_TIME_ZONE}>{year}</span> {AUTHOR}. Some rights reserved.</p>
-  {
-    GOATCOUNTER_ID && (
-      <p class="gc faint">
-        <span id="gc-total" class="total-views" hidden data-code={GOATCOUNTER_ID}>
-          <Doodle name="eye" class="views-icon" />
-          <span class="views-count" data-count></span>
-          <span>total views</span>
-        </span>
-        <a href={`https://${GOATCOUNTER_ID}.goatcounter.com/`} rel="noopener">
-          stats by GoatCounter
-        </a>
-      </p>
-    )
-  }
+  <div class="footer-inner">
+    <div class="footer-left">
+      <p>© <span data-current-year data-time-zone={SITE_TIME_ZONE}>{year}</span> {AUTHOR}</p>
+      <span class="clock mono" title={`Local time (${SITE_TIME_ZONE})`}>
+        <span class="clock-dot" aria-hidden="true"></span>
+        <span data-live-clock data-time-zone={SITE_TIME_ZONE}>--:--:--</span>
+        <span class="clock-tz">CST</span>
+      </span>
+    </div>
+    {
+      GOATCOUNTER_ID && (
+        <p class="gc">
+          <span id="gc-total" class="total-views mono" hidden data-code={GOATCOUNTER_ID}>
+            <Icon name="eye" class="views-icon" />
+            <span class="views-count" data-count></span>
+            <span>views</span>
+          </span>
+          <a href={`https://${GOATCOUNTER_ID}.goatcounter.com/`} rel="noopener">
+            Analytics
+          </a>
+        </p>
+      )
+    }
+  </div>
 </footer>
 
 <script>
-  function updateCurrentYear(): void {
-    const element = document.querySelector<HTMLElement>('[data-current-year]');
-    const timeZone = element?.dataset.timeZone;
-    if (!element || !timeZone) return;
-    element.textContent = new Intl.DateTimeFormat('en-US', {
-      timeZone,
-      year: 'numeric',
-    }).format(new Date());
-  }
+  (function () {
+    const win = window as Window & { __ginkgoClockInit?: boolean };
+    if (win.__ginkgoClockInit) return;
+    win.__ginkgoClockInit = true;
 
-  updateCurrentYear();
-  document.addEventListener('astro:page-load', updateCurrentYear);
-  window.setInterval(updateCurrentYear, 60 * 60 * 1000);
+    const yearEl = document.querySelector<HTMLElement>('[data-current-year]');
+    const clockEl = document.querySelector<HTMLElement>('[data-live-clock]');
+    const tz = clockEl?.dataset.timeZone || yearEl?.dataset.timeZone || 'Asia/Shanghai';
+
+    const timeFmt = new Intl.DateTimeFormat('en-GB', {
+      timeZone: tz,
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hour12: false,
+    });
+
+    const yearFmt = new Intl.DateTimeFormat('en-US', {
+      timeZone: tz,
+      year: 'numeric',
+    });
+
+    function tick() {
+      const now = new Date();
+      if (clockEl) clockEl.textContent = timeFmt.format(now);
+      if (yearEl) yearEl.textContent = yearFmt.format(now);
+    }
+
+    tick();
+    window.setInterval(tick, 1000);
+  })();
 </script>
 
 {
@@ -70,32 +96,62 @@ const year = siteDateString(new Date()).slice(0, 4);
     margin: 0;
   }
 
+  .footer-left {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.45rem 1.15rem;
+  }
+
+  .clock {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.42rem;
+    font-size: 0.76rem;
+    color: var(--ink-faint);
+  }
+
+  .clock-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--teal);
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    @keyframes clock-pulse {
+      0%,
+      100% {
+        opacity: 0.9;
+      }
+      50% {
+        opacity: 0.3;
+      }
+    }
+
+    .clock-dot {
+      animation: clock-pulse 2.8s ease-in-out infinite;
+    }
+  }
+
+  .clock-tz {
+    opacity: 0.7;
+  }
+
   .gc {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: center;
     gap: 0.45rem 1.25rem;
-    margin-top: 0.55rem;
   }
 
   .total-views {
     display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
+    gap: 0.35rem;
   }
 
   .total-views[hidden] {
     display: none;
-  }
-
-  .views-count {
-    color: var(--ink-soft);
-    font-variant-numeric: tabular-nums;
-  }
-
-  .total-views :global(.views-icon) {
-    color: var(--blue);
-    font-size: 1.05rem;
   }
 </style>

@@ -1,4 +1,6 @@
 ---
+// Whisper-quiet floating outline in the right margin on ultra-wide screens (>= 1280px).
+// Stays translucent so it never crowds the prose; brightens effortlessly on hover.
 import type { MarkdownHeading } from 'astro';
 
 interface Props {
@@ -15,8 +17,8 @@ const items = h2AndH3.filter((h) => h.depth <= effectiveDepth);
 
 {
   items.length > 0 && (
-    <section aria-labelledby="toc-title">
-      <h2 id="toc-title" class="rail-title title-squiggle">on this page</h2>
+    <aside class="toc-margin" aria-labelledby="toc-title">
+      <h2 id="toc-title" class="toc-heading">On this page</h2>
       <ol class="toc" data-toc-scroll>
         {
           items.map((h) => (
@@ -26,15 +28,13 @@ const items = h2AndH3.filter((h) => h.depth <= effectiveDepth);
           ))
         }
       </ol>
-    </section>
+    </aside>
   )
 }
 
 {
   items.length > 0 && (
     <script>
-      // 视图切换后正文 DOM 整个换掉，滚监听必须重新挂：
-      // astro:page-load 在首次加载和每次导航后都会触发，重挂前先拆旧监听。
       let tocTeardown: (() => void) | null = null;
       document.addEventListener('astro:page-load', () => {
         tocTeardown?.();
@@ -51,7 +51,7 @@ const items = h2AndH3.filter((h) => h.depth <= effectiveDepth);
           try {
             id = decodeURIComponent(id);
           } catch {
-            /* 编码坏的锚点就按原样找 */
+            /* keep raw */
           }
           if (!headingById.has(id)) headingById.set(id, document.getElementById(id));
         });
@@ -111,9 +111,7 @@ const items = h2AndH3.filter((h) => h.depth <= effectiveDepth);
 
         function update(reveal: boolean): void {
           ticking = false;
-          const topbar = document.querySelector('.topbar');
-          const threshold =
-            (topbar ? topbar.getBoundingClientRect().height : 48) + 32;
+          const threshold = 110;
           let current = headings[0];
 
           for (const h of headings) {
@@ -162,51 +160,79 @@ const items = h2AndH3.filter((h) => h.depth <= effectiveDepth);
 }
 
 <style>
-  .toc {
-    list-style: none;
-    margin: 0;
-    padding: 0 0.35rem 0 1.25rem;
-    font-size: 1rem;
-    line-height: 1.6;
-    scrollbar-width: thin;
-    scrollbar-color: var(--line-strong) transparent;
+  .toc-margin {
+    display: none;
   }
 
-  .toc li + li {
-    margin-top: 0.6rem;
+  @media (min-width: 1280px) {
+    .toc-margin {
+      display: block;
+      position: fixed;
+      top: 7.5rem;
+      left: calc(50% + var(--measure) / 2 + 2.75rem);
+      width: 13.5rem;
+      max-height: calc(100dvh - 13rem);
+      opacity: 0.45;
+      transition: opacity 0.25s ease;
+    }
+
+    .toc-margin:hover,
+    .toc-margin:focus-within {
+      opacity: 1;
+    }
   }
 
-  .toc .sub {
-    padding-left: 1rem;
+  .toc-heading {
+    margin: 0 0 0.7rem;
+    font-size: 0.76rem;
+    font-weight: 550;
     color: var(--ink-faint);
   }
 
+  .toc {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    max-height: calc(100dvh - 16rem);
+    overflow-y: auto;
+    border-inline-start: 1px solid var(--line);
+    font-size: 0.8rem;
+    line-height: 1.48;
+    scrollbar-width: none;
+  }
+
+  .toc::-webkit-scrollbar {
+    display: none;
+  }
+
+  .toc li + li {
+    margin-top: 0.22rem;
+  }
+
   .toc a {
-    position: relative;
     display: block;
-    margin-right: 0.2rem;
-    padding: 0.08rem 0.35rem;
-    border-radius: 7px 3px 9px 4px / 4px 9px 3px 7px;
+    padding: 0.18rem 0.2rem 0.18rem 0.85rem;
+    margin-inline-start: -1px;
+    border-inline-start: 2px solid transparent;
     text-decoration: none;
-    color: var(--ink-soft);
+    color: var(--ink-faint);
+    transition:
+      color 0.15s ease,
+      border-color 0.15s ease;
+  }
+
+  .toc .sub a {
+    padding-inline-start: 1.45rem;
+    font-size: 0.76rem;
   }
 
   .toc a:hover {
-    color: var(--red-text);
-    text-decoration: underline;
-    text-decoration-style: wavy;
+    color: var(--ink);
   }
 
   .toc a[aria-current='location'] {
     color: var(--ink);
-    background: var(--highlight);
-  }
-
-  .toc a[aria-current='location']::before {
-    content: '→';
-    position: absolute;
-    right: calc(100% + 0.25rem);
-    color: var(--red);
-    transform: rotate(-5deg);
+    font-weight: 500;
+    border-inline-start-color: var(--ginkgo);
   }
 </style>

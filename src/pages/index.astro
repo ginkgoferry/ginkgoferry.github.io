@@ -1,169 +1,219 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 import PostCard from '../components/PostCard.astro';
-import RightRail from '../components/RightRail.astro';
-import Doodle from '../components/Doodle.astro';
-import { FOCUS_TAGS, SITE_TITLE } from '../consts';
-import { getSortedPosts } from '../utils/posts';
+import Icon from '../components/Icon.astro';
+import { FOCUS_TAGS, SITE_MOTTO, SITE_TITLE, SOCIAL_LINKS } from '../consts';
+import { formatCount, getSiteStats, getSortedPosts } from '../utils/posts';
 
 const posts = await getSortedPosts();
-const recent = posts.slice(0, 3);
-
-const COLORS = [
-  'var(--red-text)',
-  'var(--blue-text)',
-  'var(--green-text)',
-  'var(--yellow-text)',
-];
-// 贴纸大小错开一点，更像随手贴上去的
-const SIZES = [1.12, 0.98, 1.06, 0.94];
+const recent = posts.slice(0, 6);
+const stats = await getSiteStats();
 ---
 
-<BaseLayout title={SITE_TITLE}>
-  <section class="hero">
-    <p class="eyebrow">
-      <Doodle name="arrow" class="arrow" />
-      hello there
-    </p>
-    <h1><span class="underline-rough">{SITE_TITLE}</span></h1>
-    <p class="lede">
-      A hand-drawn notebook about code and everyday things.<br />
-      Updated whenever I feel like it.
-    </p>
-    <p class="stickers" aria-label="things I'm into">
-      {
-        FOCUS_TAGS.map((tag, i) => (
-          <span
-            class="sticker"
-            style={`color: ${COLORS[i % COLORS.length]}; --tilt: ${i % 2 ? 1.5 : -1.8}deg; font-size: ${SIZES[i % SIZES.length]}rem`}
-          >
-            {tag}
-          </span>
-        ))
-      }
-    </p>
+<BaseLayout title={SITE_TITLE} hideMasthead={true}>
+  <section class="intro">
+    <div class="brand-lockup reveal" style="--stagger: 0">
+      <button
+        type="button"
+        class="ginkgo-trigger"
+        data-regrow-ginkgo
+        title="Click to regrow ginkgo branches"
+        aria-label="Regrow ginkgo branches"
+      >
+        <Icon name="ginkgo" class="hero-ginkgo" />
+      </button>
+      <h1>{SITE_TITLE}</h1>
+    </div>
+    <p class="motto-line reveal" style="--stagger: 1">{SITE_MOTTO}</p>
 
-    {/* 宽屏下填 hero 右侧的空白：一组随手涂鸦 */}
-    <div class="hero-doodles" aria-hidden="true">
-      <Doodle name="star" class="hd-star" />
-      <Doodle name="arrow" class="hd-arrow" />
-      <Doodle name="pencil" class="hd-pencil" />
+    <div class="bio reveal" style="--stagger: 2">
+      <p>
+        Computer science notes and technical monographs on{' '}
+        <span class="focus-em">{FOCUS_TAGS[0]}</span> and{' '}
+        <span class="focus-em">{FOCUS_TAGS[1]}</span> — written to clarify
+        operating systems, concurrency, cloud architecture, and machine learning
+        from first principles.
+      </p>
+      <p class="links-line">
+        Find me on{' '}
+        {
+          SOCIAL_LINKS.map((link, i) => (
+            <>
+              <a href={link.href} rel={link.href.startsWith('http') ? 'noopener' : undefined}>
+                {link.label}
+              </a>
+              {i < SOCIAL_LINKS.length - 1 ? ', ' : '.'}
+            </>
+          ))
+        }
+      </p>
     </div>
   </section>
 
   {
     recent.length > 0 && (
-      <section class="recent">
-        <h2 class="section-title title-squiggle">recently scribbled</h2>
-        <div class="cards">
+      <section class="writing reveal" style="--stagger: 3">
+        <div class="section-head">
+          <h2>Writing</h2>
+          <a href="/posts/" class="section-link">
+            All notes ({posts.length})
+          </a>
+        </div>
+        <div class="entry-list">
           {recent.map((post, i) => <PostCard post={post} index={i} />)}
         </div>
-        {
-          posts.length > recent.length && (
-            <p class="more">
-              <a href="/posts/">browse all {posts.length} posts →</a>
-            </p>
-          )
-        }
       </section>
     )
   }
 
-  <Fragment slot="rail">
-    <RightRail showRecent={false} />
-  </Fragment>
+  <p class="quiet-stats mono faint reveal" style="--stagger: 4">
+    <span>{stats.posts} {stats.posts === 1 ? 'note' : 'notes'}</span>
+    <span aria-hidden="true">/</span>
+    <span>{formatCount(stats.words)} words</span>
+    <span aria-hidden="true">/</span>
+    <span>{stats.tags} topics</span>
+  </p>
 </BaseLayout>
 
 <style>
-  .hero {
-    position: relative;
+  .intro {
+    padding-top: 0.75rem;
+    padding-bottom: 2.5rem;
   }
 
-  .hero h1 {
-    margin-top: 0.6rem;
-    font-size: clamp(2.1rem, 1.6rem + 2vw, 2.9rem);
+  .brand-lockup {
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
   }
 
-  /* 涂鸦组件的 svg 在子组件里，scoped 样式够不着，用 :global 穿透 */
-  .hero-doodles {
-    display: none;
+  .ginkgo-trigger {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0.2rem;
+    margin-inline-start: -0.2rem;
+    border: 0;
+    border-radius: 999px;
+    background: transparent;
+    cursor: pointer;
+    transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
   }
 
-  @media (min-width: 1200px) {
-    .hero-doodles {
-      display: block;
-      position: absolute;
-      top: 0.25rem;
-      right: 0;
-      width: 12rem;
-      height: 9.5rem;
-      pointer-events: none;
-    }
-
-    .hero-doodles :global(.hd-star) {
-      position: absolute;
-      top: 0.2rem;
-      right: 1.6rem;
-      width: 2.1rem;
-      height: 2.1rem;
-      color: var(--yellow);
-      transform: rotate(12deg);
-    }
-
-    .hero-doodles :global(.hd-arrow) {
-      position: absolute;
-      top: 2.9rem;
-      right: 2.8rem;
-      width: 4.6rem;
-      height: 2.3rem;
-      color: var(--red);
-      transform: rotate(140deg);
-    }
-
-    .hero-doodles :global(.hd-pencil) {
-      position: absolute;
-      bottom: 0.2rem;
-      right: 0.2rem;
-      width: 2.7rem;
-      height: 2.7rem;
-      color: var(--blue);
-      transform: rotate(-16deg);
-    }
+  .ginkgo-trigger:hover {
+    transform: rotate(-10deg) scale(1.1);
   }
 
-  .lede {
-    max-width: var(--measure);
-    margin: 1.4rem 0 0;
+  .ginkgo-trigger:active {
+    transform: rotate(12deg) scale(0.92);
+  }
+
+  .brand-lockup :global(.hero-ginkgo) {
+    width: 2rem;
+    height: 2rem;
+    color: var(--ginkgo);
+  }
+
+  .intro h1 {
+    font-family: var(--font-display);
+    font-size: clamp(2.4rem, 1.9rem + 1.8vw, 3.15rem);
+    font-weight: 500;
+    letter-spacing: -0.03em;
+    line-height: 1.05;
+  }
+
+  .motto-line {
+    margin: 0.6rem 0 0;
+    font-family: var(--font-display);
+    font-style: italic;
+    font-size: 1.08rem;
+    color: var(--ink-faint);
+  }
+
+  .bio {
+    margin-top: 2.1rem;
     color: var(--ink-soft);
+    font-size: 1.02rem;
+    line-height: 1.82;
   }
 
-  .stickers {
+  .bio p {
+    margin: 0;
+  }
+
+  .bio p + p {
+    margin-top: 1rem;
+  }
+
+  .focus-em {
+    color: var(--ink);
+    font-weight: 500;
+  }
+
+  .links-line a {
+    color: var(--ink);
+  }
+
+  .writing {
+    margin-top: 0.5rem;
+  }
+
+  .section-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: 1rem;
+    margin-bottom: 1rem;
+  }
+
+  .section-head h2 {
+    font-family: var(--font-display);
+    font-size: 1.15rem;
+    font-weight: 500;
+    color: var(--ink-faint);
+  }
+
+  .section-link {
+    font-size: 0.84rem;
+    color: var(--ink-faint);
+    text-decoration: none;
+  }
+
+  .section-link:hover {
+    color: var(--ginkgo-text);
+  }
+
+  .entry-list {
+    display: flex;
+    flex-direction: column;
+  }
+
+  /* Classic paco.me / rauno.me focus dimming on sibling rows */
+  @media (hover: hover) {
+    .entry-list:has(.entry:hover) :global(.entry:not(:hover)) {
+      opacity: 0.45;
+    }
+  }
+
+  .quiet-stats {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.6rem 0.55rem;
-    margin: 1.8rem 0 0;
-  }
-
-  .recent {
-    margin-top: 4.5rem;
-  }
-
-  .section-title {
-    font-size: 1.3rem;
-    --title-squiggle-color: var(--yellow);
-  }
-
-  .cards {
-    display: grid;
-    gap: 2.2rem;
-    margin-top: 2rem;
-  }
-
-  .more {
-    margin-top: 2rem;
-  }
-
-  .more a {
-    color: var(--red-text);
+    gap: 0.55rem;
+    margin: 1.45rem 0 0;
+    font-size: 0.78rem;
   }
 </style>
+
+<script>
+  document.addEventListener('click', (e) => {
+    const trigger =
+      e.target instanceof Element
+        ? e.target.closest('[data-regrow-ginkgo]')
+        : null;
+    if (!trigger) return;
+    window.dispatchEvent(new Event('site:ginkgo-regrow'));
+    window.dispatchEvent(
+      new CustomEvent('site:toast', { detail: { message: 'Ginkgo branches regrown' } }),
+    );
+  });
+</script>

@@ -1,24 +1,21 @@
 ---
-import type { CollectionEntry } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import PostCard from '../../components/PostCard.astro';
-import RightRail from '../../components/RightRail.astro';
 import { getSortedPosts } from '../../utils/posts';
 
 export async function getStaticPaths() {
   const posts = await getSortedPosts();
-  const tags = [
-    ...new Set(posts.flatMap((post: CollectionEntry<'posts'>) => post.data.tags)),
-  ] as string[];
-
-  return tags.map((tag) => ({
+  const byTag = new Map<string, typeof posts>();
+  for (const post of posts) {
+    for (const tag of post.data.tags) {
+      const list = byTag.get(tag);
+      if (list) list.push(post);
+      else byTag.set(tag, [post]);
+    }
+  }
+  return [...byTag.entries()].map(([tag, list]) => ({
     params: { tag },
-    props: {
-      tag,
-      posts: posts.filter((post: CollectionEntry<'posts'>) =>
-        post.data.tags.includes(tag),
-      ),
-    },
+    props: { tag, posts: list },
   }));
 }
 
@@ -27,46 +24,45 @@ const { tag, posts } = Astro.props;
 
 <BaseLayout
   title={`#${tag}`}
-  description={`Browse ${posts.length} ${posts.length === 1 ? 'note' : 'notes'} tagged ${tag}.`}
+  description={`Notes tagged with ${tag}.`}
 >
-  <h1>
-    <span class="sticker" style="color: var(--red-text); --tilt: -1.5deg">#{tag}</span>
-  </h1>
-  <p class="muted count">
-    {posts.length} {posts.length === 1 ? 'post' : 'posts'} under this sticker
-  </p>
+  <header class="page-header">
+    <div class="crumb"><a href="/tags/">Topics</a></div>
+    <h1>#{tag}</h1>
+    <p class="page-sub mono">
+      {posts.length} {posts.length === 1 ? 'note' : 'notes'}
+    </p>
+  </header>
 
-  <div class="cards">
-    {posts.map((post: CollectionEntry<'posts'>, i: number) => (
-      <PostCard post={post} index={i} />
-    ))}
+  <div class="entry-list">
+    {posts.map((post, i) => <PostCard post={post} index={i} />)}
   </div>
-
-  <p class="back">
-    <a href="/tags/">← back to the tag wall</a>
-  </p>
-
-  <Fragment slot="rail">
-    <RightRail />
-  </Fragment>
 </BaseLayout>
 
 <style>
-  .count {
-    margin: 1.25rem 0 0;
+  .crumb {
+    margin-bottom: 0.5rem;
+    font-size: 0.84rem;
+    color: var(--ink-faint);
   }
 
-  .cards {
-    display: grid;
-    gap: 2.2rem;
-    margin-top: 2.5rem;
+  .crumb a {
+    color: var(--ginkgo-text);
+    text-decoration: none;
   }
 
-  .back {
-    margin-top: 3rem;
+  .crumb a:hover {
+    text-decoration: underline;
   }
 
-  .back a {
-    color: var(--red-text);
+  .entry-list {
+    display: flex;
+    flex-direction: column;
+  }
+
+  @media (hover: hover) {
+    .entry-list:has(.entry:hover) :global(.entry:not(:hover)) {
+      opacity: 0.45;
+    }
   }
 </style>

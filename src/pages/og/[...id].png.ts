@@ -1,7 +1,7 @@
 import type { APIRoute, GetStaticPaths } from 'astro';
 import type { CollectionEntry } from 'astro:content';
 import sharp from 'sharp';
-import { SITE_TITLE } from '../../consts';
+import { SITE_MOTTO, SITE_TITLE } from '../../consts';
 import { getSortedPosts, readingTime, siteDateString } from '../../utils/posts';
 
 export const prerender = true;
@@ -23,8 +23,7 @@ function escapeSvg(value: string): string {
     .replace(/'/g, '&#39;');
 }
 
-/** 按视觉宽度折行（中文计 2，ASCII 计 1），最多两行，超出加省略号。 */
-function wrapTitle(title: string, maxUnits = 26): string[] {
+function wrapTitle(title: string, maxUnits = 24): string[] {
   const chars = Array.from(title.trim());
   const lines: string[] = [];
   let current = '';
@@ -51,73 +50,57 @@ function wrapTitle(title: string, maxUnits = 26): string[] {
 }
 
 function buildOgSvg(post: CollectionEntry<'posts'>): string {
-  const titleLines = wrapTitle(post.data.title, 26);
-  const category = post.data.category ? `§ ${post.data.category}` : 'notebook';
+  const titleLines = wrapTitle(post.data.title, 24);
+  const category = post.data.category || 'Monograph';
   const date = siteDateString(post.data.pubDate);
   const minutes = readingTime(post.body);
-  const footer = `${SITE_TITLE} · ${date} · ${minutes} min read`;
+  const meta = `${date}   /   ${minutes} min read`;
 
-  const fontSize = titleLines.length > 1 ? 48 : 56;
+  const fontSize = titleLines.length > 1 ? 52 : 60;
   const titleSvg = titleLines.length === 1
-    ? `<text x="600" y="305" text-anchor="middle" font-family="'LXGW WenKai','Kaiti SC','STKaiti','AR PL UKai CN','Noto Serif CJK SC',serif" font-size="${fontSize}" font-weight="700" fill="#3a3226">${escapeSvg(titleLines[0])}</text>`
-    : `<text x="600" y="278" text-anchor="middle" font-family="'LXGW WenKai','Kaiti SC','STKaiti','AR PL UKai CN','Noto Serif CJK SC',serif" font-size="${fontSize}" font-weight="700" fill="#3a3226">${escapeSvg(titleLines[0])}</text>
-       <text x="600" y="344" text-anchor="middle" font-family="'LXGW WenKai','Kaiti SC','STKaiti','AR PL UKai CN','Noto Serif CJK SC',serif" font-size="${fontSize}" font-weight="700" fill="#3a3226">${escapeSvg(titleLines[1])}</text>`;
-  const waveY = titleLines.length === 1 ? 334 : 370;
+    ? `<text x="104" y="328" font-family="'IBM Plex Sans','PingFang SC','Hiragino Sans GB','Noto Sans CJK SC',sans-serif" font-size="${fontSize}" font-weight="600" fill="#ecefe9">${escapeSvg(titleLines[0])}</text>`
+    : `<text x="104" y="296" font-family="'IBM Plex Sans','PingFang SC','Hiragino Sans GB','Noto Sans CJK SC',sans-serif" font-size="${fontSize}" font-weight="600" fill="#ecefe9">${escapeSvg(titleLines[0])}</text>
+       <text x="104" y="368" font-family="'IBM Plex Sans','PingFang SC','Hiragino Sans GB','Noto Sans CJK SC',sans-serif" font-size="${fontSize}" font-weight="600" fill="#ecefe9">${escapeSvg(titleLines[1])}</text>`;
 
   return `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630" viewBox="0 0 1200 630">
-  <rect width="1200" height="630" fill="#faf6ec"/>
+  <defs>
+    <radialGradient id="glow" cx="85%" cy="18%" r="55%">
+      <stop offset="0%" stop-color="#e6b84c" stop-opacity="0.14"/>
+      <stop offset="55%" stop-color="#74bdb7" stop-opacity="0.04"/>
+      <stop offset="100%" stop-color="#0c0f0e" stop-opacity="0"/>
+    </radialGradient>
+  </defs>
 
-  <!-- 纸面暗纹点 -->
-  <g fill="#e4dbc6">
-    <circle cx="90" cy="80" r="3"/>
-    <circle cx="1110" cy="560" r="3"/>
-    <circle cx="1040" cy="90" r="2.5"/>
-    <circle cx="140" cy="540" r="2.5"/>
-    <circle cx="600" cy="40" r="2"/>
-    <circle cx="620" cy="595" r="2"/>
+  <rect width="1200" height="630" fill="#0c0f0e"/>
+  <rect width="1200" height="630" fill="url(#glow)"/>
+  <rect x="44" y="44" width="1112" height="542" rx="16" fill="none" stroke="#1f2724" stroke-width="1.5"/>
+
+  <!-- Subtle architectural Ginkgo biloba watermark -->
+  <g transform="translate(880, 96) scale(10.5)" fill="none" stroke="#e6b84c" stroke-linecap="round" stroke-linejoin="round" opacity="0.18">
+    <path d="M12 20.5V14" stroke-width="0.9"/>
+    <path d="M12 14C7.9 14 4.4 11.3 3.9 7.2C6.2 5.8 8.9 5.7 10.8 7.1L12 9L13.2 7.1C15.1 5.7 17.8 5.8 20.1 7.2C19.6 11.3 16.1 14 12 14Z" stroke-width="0.9"/>
+    <path d="M12 14L8.3 9.3M12 14L15.7 9.3" stroke-width="0.6" opacity="0.7"/>
   </g>
 
-  <!-- 左上：咖啡杯 -->
-  <g fill="none" stroke="#3a3226" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.82">
-    <path d="M78 122c26-3 54-3 80 0 2 22 2 44-2 66-24 4-50 4-74 0-4-20-6-44-4-66Z"/>
-    <path d="M158 136c14-2 24 6 23 18-1 12-12 18-26 18"/>
-    <path d="M102 98c-4-9 4-12 2-20M124 98c-4-9 4-12 2-20"/>
+  <!-- Brand header -->
+  <g transform="translate(104, 102) scale(1.45)" fill="none" stroke="#e6b84c" stroke-width="1.65" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M12 20.5V14"/>
+    <path d="M12 14C7.9 14 4.4 11.3 3.9 7.2C6.2 5.8 8.9 5.7 10.8 7.1L12 9L13.2 7.1C15.1 5.7 17.8 5.8 20.1 7.2C19.6 11.3 16.1 14 12 14Z"/>
   </g>
+  <text x="150" y="128" font-family="Georgia,'Songti SC',serif" font-size="30" fill="#ecefe9">${escapeSvg(SITE_TITLE)}</text>
+  <text x="1096" y="126" text-anchor="end" font-family="Georgia,serif" font-style="italic" font-size="22" fill="#7f8f89">${escapeSvg(SITE_MOTTO)}</text>
 
-  <!-- 右上：银杏叶 -->
-  <g fill="none" stroke="#6a7f4f" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.9">
-    <path d="M1086 144c-38-7-62-36-58-76 42-2 74 24 76 62"/>
-    <path d="M1090 148c-5-42 12-74 46-86 10 36-9 72-42 86"/>
-    <path d="M1088 148c0 16-2 30-7 42"/>
-  </g>
+  <!-- Category tag -->
+  <text x="104" y="226" font-family="'IBM Plex Sans','PingFang SC','Noto Sans CJK SC',sans-serif" font-size="24" font-weight="500" fill="#8accc7">${escapeSvg(category)}</text>
 
-  <!-- 左下：铅笔 -->
-  <g fill="none" stroke="#3a3226" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round" opacity="0.8">
-    <path d="M84 494l7-24 74 54-7 24Z"/>
-    <path d="M165 524l64-14 7 24-64 14Z"/>
-    <path d="M229 510l44-10"/>
-    <path d="M84 494l-18 10 24-34"/>
-  </g>
+  <!-- Title -->
+  ${titleSvg}
 
-  <!-- 右下：小星星 -->
-  <g fill="none" stroke="#c8502e" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round">
-    <path d="M1082 478l7 18 18 7-18 7-7 18-7-18-18-7 18-7Z"/>
-  </g>
-
-  <!-- 中间：手账便签卡片 -->
-  <g>
-    <rect x="190" y="135" width="820" height="360" rx="12" fill="#fffdf6" stroke="#b3a689" stroke-width="4" transform="rotate(-0.6 600 315)"/>
-    <!-- 纸胶带 -->
-    <path d="M530 122l140-8 6 34-140 8Z" fill="#d5b26a" opacity="0.58" transform="rotate(-1.8 600 138)"/>
-    <!-- 分类 -->
-    <text x="600" y="216" text-anchor="middle" font-family="'LXGW WenKai','Kaiti SC','STKaiti','AR PL UKai CN',serif" font-size="28" fill="#2f6875">${escapeSvg(category)}</text>
-    <!-- 文章标题 -->
-    ${titleSvg}
-    <!-- 红色手绘波浪线 -->
-    <path d="M440 ${waveY}q20 8 40 0t40 0t40 0t40 0t40 0t40 0t40 0t40 0" fill="none" stroke="#c8502e" stroke-width="3.5" stroke-linecap="round"/>
-    <!-- 底部站点与元信息 -->
-    <text x="600" y="438" text-anchor="middle" font-family="'LXGW WenKai','Kaiti SC','STKaiti','AR PL UKai CN',serif" font-size="26" fill="#7a6e55">${escapeSvg(footer)}</text>
-  </g>
+  <!-- Bottom rule & metadata -->
+  <line x1="104" y1="472" x2="1096" y2="472" stroke="#1f2724" stroke-width="1.5"/>
+  <rect x="104" y="470.5" width="72" height="3" rx="1.5" fill="#e6b84c"/>
+  <text x="104" y="520" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="22" fill="#96a49f">${escapeSvg(meta)}</text>
+  <text x="1096" y="520" text-anchor="end" font-family="ui-monospace,SFMono-Regular,Menlo,monospace" font-size="20" fill="#7f8f89">ginkgoferry.github.io</text>
 </svg>`;
 }
 
