@@ -229,10 +229,11 @@ const navIcons: Record<string, 'home' | 'notes' | 'categories' | 'tags' | 'archi
 
     let states: ItemState[] = [];
     let indX = 0;
-    let targetIndX = 0;
     let indScale = 1;
     let indLift = 0;
     let indReady = false;
+    let gliding = false;
+    let lastActiveEl: HTMLElement | null = null;
     let hovering = false;
     let pointerX = 0;
     let raf = 0;
@@ -252,38 +253,47 @@ const navIcons: Record<string, 'home' | 'notes' | 'categories' | 'tags' | 'archi
       }));
     }
 
+    function setActiveLink(activeEl: HTMLElement | null, instant = false) {
+      dock!.querySelectorAll<HTMLAnchorElement>('[data-dock-link]').forEach((a) => {
+        if (a === activeEl) a.setAttribute('aria-current', 'page');
+        else a.removeAttribute('aria-current');
+      });
+
+      if (!activeEl) {
+        indReady = false;
+        gliding = false;
+        lastActiveEl = null;
+        indicator!.removeAttribute('data-ready');
+        return;
+      }
+
+      const targetX = activeEl.offsetLeft + (activeEl.offsetWidth - baseSize()) / 2;
+      const changed = lastActiveEl !== null && lastActiveEl !== activeEl;
+      lastActiveEl = activeEl;
+
+      if (instant || !indReady || reduceMotion.matches) {
+        indX = targetX;
+        gliding = false;
+        indReady = true;
+        indicator!.setAttribute('data-ready', 'true');
+        indicator!.style.transform = `translate3d(${indX.toFixed(2)}px, ${indLift.toFixed(2)}px, 0) scale(${indScale.toFixed(4)})`;
+      } else {
+        if (changed) gliding = true;
+        indReady = true;
+        indicator!.setAttribute('data-ready', 'true');
+        schedule();
+      }
+    }
+
     function syncActiveRoute(instant = false) {
       const path = window.location.pathname;
       let activeEl: HTMLElement | null = null;
       dock!.querySelectorAll<HTMLAnchorElement>('[data-dock-link]').forEach((a) => {
         const href = a.getAttribute('href') || '';
         const active = href === '/' ? path === '/' : path.startsWith(href);
-        if (active) {
-          a.setAttribute('aria-current', 'page');
-          activeEl = a;
-        } else {
-          a.removeAttribute('aria-current');
-        }
+        if (active) activeEl = a;
       });
-
-      if (!activeEl) {
-        indReady = false;
-        indicator!.removeAttribute('data-ready');
-        return;
-      }
-
-      const el = activeEl as HTMLElement;
-      targetIndX = el.offsetLeft + (el.offsetWidth - baseSize()) / 2;
-      if (instant || !indReady || reduceMotion.matches) {
-        indX = targetIndX;
-        indReady = true;
-        indicator!.setAttribute('data-ready', 'true');
-        indicator!.style.transform = `translate3d(${indX.toFixed(2)}px, ${indLift.toFixed(2)}px, 0) scale(${indScale.toFixed(4)})`;
-      } else {
-        indReady = true;
-        indicator!.setAttribute('data-ready', 'true');
-        schedule();
-      }
+      setActiveLink(activeEl, instant);
     }
 
     function computeTargets() {
@@ -344,14 +354,22 @@ const navIcons: Record<string, 'home' | 'notes' | 'categories' | 'tags' | 'archi
         }
       }
 
-      // Frame-lock the active indicator to the active icon's exact live center, scale, and lift
+      // Slide smoothly on route switch even while hovering; frame-lock once settled
       if (activeState && indReady) {
         const liveTargetX = activeState.el.offsetLeft + (activeState.el.offsetWidth - size) / 2;
-        if (hovering) {
+        if (gliding) {
+          indX += (liveTargetX - indX) * 0.24;
+          if (Math.abs(liveTargetX - indX) > 0.35) {
+            moving = true;
+          } else {
+            indX = liveTargetX;
+            gliding = false;
+          }
+        } else if (hovering) {
           indX = liveTargetX;
         } else {
-          indX += (liveTargetX - indX) * 0.22;
-          if (Math.abs(liveTargetX - indX) > 0.15) moving = true;
+          indX += (liveTargetX - indX) * 0.24;
+          if (Math.abs(liveTargetX - indX) > 0.2) moving = true;
           else indX = liveTargetX;
         }
         indScale = activeState.scale;
@@ -393,6 +411,15 @@ const navIcons: Record<string, 'home' | 'notes' | 'categories' | 'tags' | 'archi
     dock.addEventListener('pointercancel', () => {
       hovering = false;
       schedule();
+    });
+
+    // Begin gliding immediately on click before Astro finishes swapping the page
+    dock.addEventListener('click', (e) => {
+      const link =
+        e.target instanceof Element
+          ? e.target.closest<HTMLAnchorElement>('[data-dock-link]')
+          : null;
+      if (link) setActiveLink(link, false);
     });
 
     document.addEventListener('astro:page-load', () => {
