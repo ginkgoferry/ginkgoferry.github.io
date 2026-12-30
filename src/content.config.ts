@@ -58,6 +58,8 @@ const posts = defineCollection({
       tags,
       // draft: true 的文章只在 dev 下可见，不会出现在构建产物里
       draft: z.boolean().default(false),
+      // pinned: true 的文章在首页 Writing 列表优先置顶展示
+      pinned: z.boolean().default(false),
       // 可选目录最大深度（2 只列 h2，3 列 h2+h3）；省略时按标题数量自动决策
       tocDepth: z.union([z.literal(2), z.literal(3)]).optional(),
     })

@@ -181,10 +181,44 @@ import Icon from './Icon.astro';
   }
 
   .results :global(a:hover),
-  .results :global(a:focus-visible) {
+  .results :global(a:focus-visible),
+  .results :global(.cmd-action:hover),
+  .results :global(.cmd-action:focus-visible) {
     background: var(--surface-hover);
     color: var(--ginkgo-text);
     text-decoration: none;
+  }
+
+  .results :global(.cmd-group) {
+    padding: 0.45rem 0.8rem 0.25rem;
+    font-size: 0.72rem;
+    font-weight: 550;
+    color: var(--ink-faint);
+    user-select: none;
+  }
+
+  .results :global(.cmd-action) {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    padding: 0.56rem 0.8rem;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: transparent;
+    color: var(--ink);
+    font: inherit;
+    font-size: 0.9rem;
+    text-align: left;
+    text-decoration: none;
+    cursor: pointer;
+    transition: background-color 0.12s ease;
+  }
+
+  .results :global(.cmd-hint) {
+    font-family: var(--font-mono);
+    font-size: 0.74rem;
+    color: var(--ink-faint);
   }
 
   .results :global(.hit-row) {
@@ -300,11 +334,49 @@ import Icon from './Icon.astro';
       }
     }
 
+    const QUICK_COMMANDS = [
+      { label: 'Index', hint: '/', href: '/' },
+      { label: 'Notes', hint: '/posts/', href: '/posts/' },
+      { label: 'Categories', hint: '/categories/', href: '/categories/' },
+      { label: 'Topics', hint: '/tags/', href: '/tags/' },
+      { label: 'Archives', hint: '/archives/', href: '/archives/' },
+      { label: 'Switch color theme', hint: 'light / dark', action: 'theme' },
+    ] as const;
+
+    function renderQuickCommands() {
+      const heading = document.createElement('li');
+      heading.className = 'cmd-group';
+      heading.textContent = 'Quick jump';
+      results.appendChild(heading);
+
+      QUICK_COMMANDS.forEach((cmd, index) => {
+        const li = document.createElement('li');
+        if ('href' in cmd) {
+          const a = document.createElement('a');
+          a.href = cmd.href;
+          a.className = 'cmd-action';
+          a.dataset.resultIndex = String(index);
+          a.innerHTML = `<span>${cmd.label}</span><span class="cmd-hint">${cmd.hint}</span>`;
+          li.appendChild(a);
+        } else {
+          const btnEl = document.createElement('button');
+          btnEl.type = 'button';
+          btnEl.className = 'cmd-action';
+          btnEl.dataset.resultIndex = String(index);
+          btnEl.dataset.cmdAction = cmd.action;
+          btnEl.innerHTML = `<span>${cmd.label}</span><span class="cmd-hint">${cmd.hint}</span>`;
+          li.appendChild(btnEl);
+        }
+        results.appendChild(li);
+      });
+    }
+
     function render() {
       results.textContent = '';
       const q = field.value.trim();
       if (!q) {
-        liveStatus.textContent = 'Type a word to search';
+        renderQuickCommands();
+        liveStatus.textContent = 'Quick navigation commands shown; type to search notes';
         return;
       }
       if (!data) return;
@@ -366,22 +438,26 @@ import Icon from './Icon.astro';
       liveStatus.textContent = `${hits.length} results found`;
     }
 
-    function resultLinks(): HTMLAnchorElement[] {
-      return Array.from(results.querySelectorAll<HTMLAnchorElement>('a[data-result-index]'));
+    function resultItems(): HTMLElement[] {
+      return Array.from(results.querySelectorAll<HTMLElement>('[data-result-index]'));
     }
 
     function focusResult(index: number) {
-      const links = resultLinks();
-      if (!links.length) return;
-      const next = (index + links.length) % links.length;
-      links[next].focus();
+      const items = resultItems();
+      if (!items.length) return;
+      const next = (index + items.length) % items.length;
+      items[next].focus();
     }
 
     function openDialog() {
       dialog.showModal();
       field.focus();
+      if (!field.value.trim()) render();
       liveStatus.textContent = 'Loading search index';
-      load().then(render).catch(() => {
+      load().then(() => {
+        if (field.value.trim()) render();
+      }).catch(() => {
+        if (!field.value.trim()) return;
         liveStatus.textContent = 'Search is temporarily unavailable';
         results.textContent = '';
         const message = document.createElement('li');
@@ -428,7 +504,7 @@ import Icon from './Icon.astro';
     });
     field.addEventListener('keydown', (event) => {
       if (event.key === 'Enter') {
-        const first = resultLinks()[0];
+        const first = resultItems()[0];
         if (first) {
           event.preventDefault();
           first.click();
@@ -437,14 +513,14 @@ import Icon from './Icon.astro';
       }
       if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
       event.preventDefault();
-      const links = resultLinks();
-      if (!links.length) return;
-      focusResult(event.key === 'ArrowDown' ? 0 : links.length - 1);
+      const items = resultItems();
+      if (!items.length) return;
+      focusResult(event.key === 'ArrowDown' ? 0 : items.length - 1);
     });
     results.addEventListener('keydown', (event) => {
       if (event.key !== 'ArrowDown' && event.key !== 'ArrowUp') return;
       const target = event.target;
-      if (!(target instanceof HTMLAnchorElement)) return;
+      if (!(target instanceof HTMLElement) || !target.dataset.resultIndex) return;
       const index = Number(target.dataset.resultIndex);
       if (!Number.isInteger(index)) return;
       event.preventDefault();
@@ -456,9 +532,14 @@ import Icon from './Icon.astro';
       if (e.target === dialog) dialog.close();
     });
     results.addEventListener('click', (e) => {
-      if (e.target instanceof Element && e.target.closest('a[data-result-index]')) {
+      const hit = e.target instanceof Element ? e.target.closest<HTMLElement>('[data-result-index]') : null;
+      if (!hit) return;
+      if (hit.dataset.cmdAction === 'theme') {
         dialog.close();
+        document.getElementById('theme-toggle')?.click();
+        return;
       }
+      dialog.close();
     });
   })();
 </script>

@@ -5,7 +5,9 @@ import { FOCUS_TAGS, SITE_TITLE, SOCIAL_LINKS } from '../consts';
 import { formatCount, getSiteStats, getSortedPosts } from '../utils/posts';
 
 const posts = await getSortedPosts();
-const recent = posts.slice(0, 6);
+const recent = [...posts]
+  .sort((a, b) => Number(Boolean(b.data.pinned)) - Number(Boolean(a.data.pinned)))
+  .slice(0, 6);
 const stats = await getSiteStats();
 ---
 

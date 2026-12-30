@@ -132,7 +132,7 @@
     async function getIndex(): Promise<Map<string, PreviewEntry>> {
       if (indexMap) return indexMap;
       if (indexPromise) return indexPromise;
-      indexPromise = fetch('/search-index.json')
+      indexPromise = fetch('/posts-meta.json')
         .then((r) => (r.ok ? r.json() : Promise.reject()))
         .then((entries: PreviewEntry[]) => {
           const map = new Map<string, PreviewEntry>();
